@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
+import GenerateView from "./views/GenerateView";
 import PairsView from "./views/PairsView";
 import SettingsView from "./views/SettingsView";
 import TemplatesView from "./views/TemplatesView";
@@ -28,7 +29,7 @@ export default function App() {
       <main>
         <Routes>
           <Route path="/" element={<Navigate to="/generate" replace />} />
-          <Route path="/generate" element={<ComingSoon name="Generate" />} />
+          <Route path="/generate" element={<GenerateView />} />
           <Route path="/pairs" element={<PairsView />} />
           <Route path="/templates" element={<TemplatesView />} />
           <Route path="/history" element={<ComingSoon name="History" />} />
