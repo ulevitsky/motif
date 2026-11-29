@@ -1,1 +1,1 @@
-{"p-1": {"status": {"status_str": "error", "completed": false, "messages": [{"type": "execution_error", "data": {"node_type": "KSampler", "error_message": "CUDA out of memory"}}]}, "outputs": {}}}
+{"p-1": {"status": {"status_str": "error", "completed": false, "messages": [["execution_error", {"node_type": "KSampler", "error_message": "CUDA out of memory"}]]}, "outputs": {}}}

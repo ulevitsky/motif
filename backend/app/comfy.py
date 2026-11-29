@@ -79,3 +79,13 @@ class ComfyClient:
         r = await self._client.get(path)
         r.raise_for_status()
         return r.json()
+
+    async def in_queue(self, prompt_id: str) -> bool:
+        r = await self._client.get("/queue")
+        r.raise_for_status()
+        body = r.json()
+        for section in ("queue_running", "queue_pending"):
+            for item in body.get(section) or []:
+                if len(item) > 1 and item[1] == prompt_id:
+                    return True
+        return False

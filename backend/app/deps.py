@@ -7,9 +7,13 @@ from app.llm import LLMClient
 from app.settings_svc import get_doc
 
 
+def comfy_url(doc: dict) -> str:
+    return doc.get("comfyui_url") or "http://127.0.0.1:8188"
+
+
 async def get_comfy(session: AsyncSession = Depends(get_session)) -> ComfyClient:
     doc = await get_doc(session)
-    return ComfyClient(doc.get("comfyui_url") or "http://127.0.0.1:8188")
+    return ComfyClient(comfy_url(doc))
 
 
 async def get_llm(session: AsyncSession = Depends(get_session)) -> LLMClient:
