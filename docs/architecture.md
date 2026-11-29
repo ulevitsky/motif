@@ -1,7 +1,6 @@
 # Motif — Architecture Design
 
 **Date:** 2026-11-29
-**Status:** Reviewed — builder-check findings folded in
 **Working name:** "Motif" (placeholder — it's just the repo name, rename freely)
 
 ## Intent
@@ -15,17 +14,6 @@ run text-to-image or image+text-to-image generations on a ComfyUI instance and k
 The LLM is any OpenAI-compatible endpoint the user configures (URL, optional API key,
 model name). ComfyUI is any reachable instance; Motif requires no ComfyUI custom nodes,
 patches, or modifications.
-
-## Decisions from our conversation (yours)
-
-| Choice | Decision |
-|---|---|
-| Deployment | Local, packaged with Docker Compose |
-| Database | SQLite, on a mounted volume |
-| Users | Just you — single user, no auth |
-| History | Full: every generation kept, linked, re-runnable |
-| v1 workflows | txt2img + img+txt2img only; inpainting later |
-| Library | Explicit save: LLM output starts as a draft; runs record their exact text |
 
 ## Goals
 
@@ -86,7 +74,7 @@ reach a ComfyUI on the host anyway).
 
 ## Components
 
-### Backend — Python 3.12, FastAPI *(my call)*
+### Backend — Python 3.12, FastAPI
 
 Single process; modules map 1:1 to services:
 
@@ -100,12 +88,12 @@ Single process; modules map 1:1 to services:
   ComfyUI, poll, archive result images, record history, support re-run.
 - **comfyui adapter** — the only code that speaks to ComfyUI (endpoints below).
 - **llm adapter** — the only code that speaks to the LLM endpoint.
-- **db** — SQLAlchemy 2 + Alembic migrations *(my call)*.
+- **db** — SQLAlchemy 2 + Alembic migrations.
 
 Concurrency: each submitted job gets a small asyncio polling task; cap concurrent
 pollers (≈20). No internal queue — ComfyUI's queue is the queue.
 
-### Frontend — React + Vite + TypeScript *(my call; any SPA works — it only consumes the REST API)*
+### Frontend — React + Vite + TypeScript (any SPA works — it only consumes the REST API)
 
 - **Generate** — pick a template; the form adapts to its slot map: prompt source (a
   library pair at any version, or an editable draft — the "idea → LLM" box lives here
@@ -119,7 +107,7 @@ pollers (≈20). No internal queue — ComfyUI's queue is the queue.
   params, the exact prompt text that ran, and images; re-run button.
 - **Settings** — ComfyUI URL + test button, LLM config + test button, defaults.
 
-### Data — SQLite on the mounted volume *(yours)*
+### Data — SQLite on the mounted volume
 
 ```
 settings          singleton JSON: comfyui_url, llm{base_url, api_key, model}, defaults
@@ -143,7 +131,7 @@ submitted; `pair_version_id` is provenance for filtering, not for reproduction.
 Files on the volume: `/data/app.db`, images under `/data/images/<generation_id>/`,
 archived input images under `/data/inputs/`.
 
-### Docker packaging *(yours: Compose; layout my call)*
+### Docker packaging
 
 ```yaml
 services:
@@ -281,19 +269,6 @@ backend's own polling of ComfyUI, and no extra transport to build.
 - Adapters get contract tests from recorded HTTP payloads (no live ComfyUI in CI);
   an optional smoke script hits a real instance.
 - LLM prompt templates are reviewed by hand — prompt quality isn't unit-testable.
-
-## My calls (guesses you can veto)
-
-- Python 3.12 + FastAPI + SQLAlchemy 2 + Alembic; React + Vite + TS front-end.
-- Polling everywhere in v1 (no websocket, no LLM streaming).
-- Auto-exposed params limited to sampler-ish inputs (incl. `denoise`); everything
-  else opt-in.
-- Every generation snapshots its rendered workflow JSON; re-run resubmits it (with
-  archived-input re-upload). Settled from the builder review.
-- Text slots are lists of nodes (hi-res-fix friendly); one image slot in v1.
-- `expand`/`refine` are stateless and draft-oriented; only explicit saves persist.
-- Name "Motif" is a placeholder.
-- One LLM call produces the whole pair (positive + negative together).
 
 ## Left to the builder
 
