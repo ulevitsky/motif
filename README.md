@@ -12,7 +12,7 @@ See `docs/architecture.md` for the design.
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -e ".[dev]"
-.venv/bin/uvicorn app.main:create_app --factory --port 8000
+.venv/bin/uvicorn app.main:create_app --factory --port "${MOTIF_PORT:-8000}"
 
 # frontend (terminal 2)
 cd frontend
@@ -35,3 +35,6 @@ docker compose down        # stops; add -v to wipe data
 
 Point `MOTIF_COMFYUI_URL` at wherever ComfyUI runs. `host.docker.internal` resolves to
 the Docker host via `extra_hosts` (Linux included).
+
+Set `MOTIF_PORT` to pick a different host port (default 8000) — Compose, the Vite dev
+proxy and the README commands all honour it:
