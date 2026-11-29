@@ -1,5 +1,6 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import GenerateView from "./views/GenerateView";
+import HistoryView from "./views/HistoryView";
 import PairsView from "./views/PairsView";
 import SettingsView from "./views/SettingsView";
 import TemplatesView from "./views/TemplatesView";
@@ -11,10 +12,6 @@ const TABS: [string, string][] = [
   ["/history", "History"],
   ["/settings", "Settings"],
 ];
-
-function ComingSoon({ name }: { name: string }) {
-  return <p className="muted">{name} view is next in line.</p>;
-}
 
 export default function App() {
   return (
@@ -32,7 +29,7 @@ export default function App() {
           <Route path="/generate" element={<GenerateView />} />
           <Route path="/pairs" element={<PairsView />} />
           <Route path="/templates" element={<TemplatesView />} />
-          <Route path="/history" element={<ComingSoon name="History" />} />
+          <Route path="/history" element={<HistoryView />} />
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
       </main>
