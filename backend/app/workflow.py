@@ -41,10 +41,21 @@ class ScanResult:
 
 
 def scan(api_json: dict) -> ScanResult:
+    if not isinstance(api_json, dict):
+        raise ValueError(
+            "Workflow JSON must be an object (a mapping of node id → node) — "
+            "Save (API format) exports are objects"
+        )
     if "nodes" in api_json or "links" in api_json:
         raise ValueError(
             "Workflow looks like a UI export — use Save (API format) from ComfyUI"
         )
+    for node_id, node in api_json.items():
+        if not isinstance(node, dict):
+            raise ValueError(
+                f'Node "{node_id}" is not an object (got {type(node).__name__}) — '
+                "this does not look like an API-format workflow"
+            )
     positive: list[str] = []
     negative: list[str] = []
     image: str | None = None

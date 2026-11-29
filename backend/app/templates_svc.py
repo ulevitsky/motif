@@ -38,6 +38,8 @@ async def _validate(comfy: ComfyClient | None, api_json: dict, sm: SlotMap) -> b
         info = await comfy.get_object_info()
     except Exception:
         return False
+    if not isinstance(info, dict):
+        return False  # unexpected object_info shape: keep the scanned types, stay unvalidated
     for param in sm.params.values():
         cls = (api_json.get(param.node) or {}).get("class_type")
         required = (info.get(cls) or {}).get("input", {}).get("required", {})

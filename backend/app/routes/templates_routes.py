@@ -1,7 +1,10 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from typing import Any
 
 from app.comfy import ComfyClient
 from app.db import get_session
@@ -9,6 +12,7 @@ from app.deps import get_comfy
 from app.models import Template
 from app.templates_svc import create, detail, slot_map_in, slot_map_out
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
@@ -28,7 +32,7 @@ class SlotMapIn(BaseModel):
 
 class TemplateIn(BaseModel):
     name: str
-    api_json: dict
+    api_json: Any = None
 
 
 async def _row(session: AsyncSession, template_id: int) -> Template:
@@ -64,10 +68,18 @@ async def import_template(
     session: AsyncSession = Depends(get_session),
     comfy: ComfyClient = Depends(get_comfy),
 ):
+    if not isinstance(body.api_json, dict):
+        raise HTTPException(
+            status_code=400,
+            detail="Workflow JSON must be a top-level object of node id → node (Save (API format) export)",
+        )
     try:
         return await create(session, comfy, body.name, body.api_json)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    except Exception:
+        logger.exception("template import failed")  # full traceback in server logs
+        raise HTTPException(status_code=400, detail="Import failed — malformed workflow JSON")
 
 
 @router.put("/api/templates/{template_id}/slots")

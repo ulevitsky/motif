@@ -119,6 +119,25 @@ def test_put_slots_rejects_unknown_nodes_and_inputs(client):
     del client.app.dependency_overrides[get_comfy]
 
 
+def test_import_malformed_shapes_get_readable_400(client):
+    client.app.dependency_overrides[get_comfy] = comfy_broken
+    r = client.post("/api/templates", json={"name": "x", "api_json": [1, 2]})
+    assert r.status_code == 400
+    assert "object" in r.json()["detail"].lower()
+
+    r = client.post(
+        "/api/templates",
+        json={"name": "x", "api_json": {"1": "node", "2": {"class_type": "KSampler", "inputs": {}}}},
+    )
+    assert r.status_code == 400
+    assert '"1"' in r.json()["detail"]
+
+    r = client.post("/api/templates", json={"name": "x", "api_json": {"nodes": [], "links": []}})
+    assert r.status_code == 400
+    assert "Save (API format)" in r.json()["detail"]
+    del client.app.dependency_overrides[get_comfy]
+
+
 def test_object_info_passthrough(client):
     client.app.dependency_overrides[get_comfy] = comfy_ok
     r = client.get("/api/templates/object-info/KSampler")
