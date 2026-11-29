@@ -105,6 +105,11 @@ export default function GenerateView() {
             ))}
           </select>
         </label>
+        {templates.length === 0 && (
+          <p className="muted">
+            No templates yet — import a workflow in the Templates tab (Export (API) in ComfyUI's menu) and it will show up here.
+          </p>
+        )}
 
         {detail && detail.inpaint_shaped && (
           <p className="err">This template is inpaint-shaped — not runnable in v1.</p>
