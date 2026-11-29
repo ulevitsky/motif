@@ -30,6 +30,7 @@ export interface PairVersion {
 
 export interface PairCurrent {
   version_no: number;
+  version_id: number;
   positive: string;
   negative: string;
 }

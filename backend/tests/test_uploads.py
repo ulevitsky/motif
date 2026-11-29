@@ -43,6 +43,21 @@ def test_upload_rejects_non_image(client, data_dir):
     assert list((data_dir / "inputs").glob("*")) == [] if (data_dir / "inputs").exists() else True
 
 
+def test_upload_comfy_unreachable_returns_502_no_orphan(client, data_dir):
+    from app.comfy import ComfyClient
+
+    def refuse(req):
+        raise httpx.ConnectError("down", request=req)
+
+    client.app.dependency_overrides[get_comfy] = lambda: ComfyClient(
+        "http://comfy:1", transport=httpx.MockTransport(refuse)
+    )
+    r = client.post("/api/uploads", files={"file": ("cat.png", b"PNGDATA", "image/png")})
+    assert r.status_code == 502
+    assert "down" in r.json()["detail"].lower() or "comfy" in r.json()["detail"].lower()
+    assert list((data_dir / "inputs").glob("*")) == []
+
+
 def test_upload_rejects_oversize(client, data_dir):
     big = b"x" * (20 * 1024 * 1024 + 1)
     r = client.post("/api/uploads", files={"file": ("big.png", big, "image/png")})

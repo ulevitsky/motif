@@ -9,6 +9,7 @@ export default function GenerateView() {
   const [detail, setDetail] = useState<TemplateDetail | null>(null);
   const [pairs, setPairs] = useState<PairSummary[]>([]);
   const [pairId, setPairId] = useState<number | null>(null);
+  const [pairVersionId, setPairVersionId] = useState<number | null>(null);
   const [positive, setPositive] = useState("");
   const [negative, setNegative] = useState("");
   const [idea, setIdea] = useState("");
@@ -39,12 +40,16 @@ export default function GenerateView() {
   }, [templateId]);
 
   useEffect(() => {
-    if (pairId == null) return;
+    if (pairId == null) {
+      setPairVersionId(null);
+      return;
+    }
     api
       .getPair(pairId)
       .then((p) => {
         setPositive(p.current.positive);
         setNegative(p.current.negative);
+        setPairVersionId(p.current.version_id); // row id — provenance, not version_no
       })
       .catch((e) => setMessage(String(e)));
   }, [pairId]);
@@ -68,7 +73,7 @@ export default function GenerateView() {
       }
       const body: GenerationInput = {
         template_id: detail.id,
-        pair_version_id: pairId != null ? (pairs.find((p) => p.id === pairId)?.current.version_no ?? null) : null,
+        pair_version_id: pairVersionId,
         positive,
         negative,
         input_image_id: inputImage?.id ?? null,

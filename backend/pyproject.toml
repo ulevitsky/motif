@@ -21,7 +21,7 @@ dependencies = [
 dev = ["pytest", "pytest-asyncio"]
 
 [tool.setuptools]
-packages = ["app"]
+packages = ["app", "app.routes"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

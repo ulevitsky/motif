@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
+import httpx
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.comfy import ComfyClient
+from app.comfy import ComfyClient, ComfyError
 from app.db import data_dir, get_session
 from app.deps import get_comfy
 from app.uploads_svc import MAX_BYTES, save_upload
@@ -24,4 +25,7 @@ async def upload(
     data = await file.read()
     if len(data) > MAX_BYTES:
         raise HTTPException(status_code=400, detail="File exceeds the 20 MB limit")
-    return await save_upload(session, comfy, data_dir(), file.filename or "upload", file.content_type, data)
+    try:
+        return await save_upload(session, comfy, data_dir(), file.filename or "upload", file.content_type, data)
+    except (httpx.HTTPError, ComfyError) as e:
+        raise HTTPException(status_code=502, detail=f"ComfyUI upload failed: {e}")

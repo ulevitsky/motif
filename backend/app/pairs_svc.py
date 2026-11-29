@@ -34,6 +34,7 @@ async def list_pairs(session: AsyncSession) -> list[dict]:
                 "created_at": pair.created_at.isoformat(),
                 "current": {
                     "version_no": newest.version_no,
+                    "version_id": newest.id,
                     "positive": newest.positive,
                     "negative": newest.negative,
                 },
@@ -74,6 +75,7 @@ async def get_pair(session: AsyncSession, pair_id: int) -> dict | None:
         "versions": [version_out(v) for v in versions],
         "current": {
             "version_no": newest.version_no,
+            "version_id": newest.id,
             "positive": newest.positive,
             "negative": newest.negative,
         },

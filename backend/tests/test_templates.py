@@ -97,6 +97,28 @@ def test_list_get_put_slots_delete(client):
     del client.app.dependency_overrides[get_comfy]
 
 
+def test_put_slots_rejects_unknown_nodes_and_inputs(client):
+    client.app.dependency_overrides[get_comfy] = comfy_broken
+    tid = client.post("/api/templates", json=import_body(TXT2IMG)).json()["id"]
+    sm = client.get(f"/api/templates/{tid}").json()["slot_map"]
+
+    bad_node = copy.deepcopy(sm)
+    bad_node["positive"] = ["999"]
+    r = client.put(f"/api/templates/{tid}/slots", json=bad_node)
+    assert r.status_code == 400
+    assert "999" in r.json()["detail"]
+
+    bad_input = copy.deepcopy(sm)
+    bad_input["params"] = {"seed": {"node": "3", "input": "mystery", "type": "int", "default": 1}}
+    r = client.put(f"/api/templates/{tid}/slots", json=bad_input)
+    assert r.status_code == 400
+    assert "mystery" in r.json()["detail"]
+
+    r = client.put(f"/api/templates/{tid}/slots", json=sm)
+    assert r.status_code == 200
+    del client.app.dependency_overrides[get_comfy]
+
+
 def test_object_info_passthrough(client):
     client.app.dependency_overrides[get_comfy] = comfy_ok
     r = client.get("/api/templates/object-info/KSampler")

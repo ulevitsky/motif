@@ -73,7 +73,20 @@ async def import_template(
 @router.put("/api/templates/{template_id}/slots")
 async def put_slots(template_id: int, body: SlotMapIn, session: AsyncSession = Depends(get_session)):
     row = await _row(session, template_id)
-    row.slot_map = slot_map_out(slot_map_in(body.model_dump()))
+    sm = slot_map_in(body.model_dump())
+    api_json = row.api_json
+    node_ids = [*sm.positive, *sm.negative, *( [sm.image] if sm.image else [] )]
+    node_ids += [p.node for p in sm.params.values()]
+    for node_id in node_ids:
+        if node_id not in api_json:
+            raise HTTPException(status_code=400, detail=f"node {node_id} is not in this workflow")
+    for name, p in sm.params.items():
+        if p.input not in (api_json[p.node].get("inputs") or {}):
+            raise HTTPException(
+                status_code=400,
+                detail=f"input '{p.input}' does not exist on node {p.node} ({api_json[p.node].get('class_type')})",
+            )
+    row.slot_map = slot_map_out(sm)
     await session.commit()
     return detail(row)
 

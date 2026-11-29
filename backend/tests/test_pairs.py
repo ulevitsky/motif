@@ -15,7 +15,12 @@ def test_create_pair_with_version_one(client):
     assert r.status_code == 200
     body = r.json()
     assert body["title"] == "Ramen"
-    assert body["current"] == {"version_no": 1, "positive": "P1", "negative": "N1"}
+    assert body["current"] == {
+        "version_no": 1,
+        "version_id": body["current"]["version_id"],
+        "positive": "P1",
+        "negative": "N1",
+    }
 
 
 def test_add_version_and_list_detail(client):
@@ -33,6 +38,24 @@ def test_add_version_and_list_detail(client):
     assert versions[1]["note"] == "edit"
     listing = client.get("/api/pairs").json()
     assert listing[0]["current"]["version_no"] == 2
+
+
+def test_list_pairs_exposes_version_row_ids(client):
+    p1 = client.post(
+        "/api/pairs", json={"title": "A", "positive": "P1", "negative": "N1"}
+    ).json()["id"]
+    client.post(f"/api/pairs/{p1}/versions", json={"positive": "P2", "negative": "N2"})
+    p2 = client.post(
+        "/api/pairs", json={"title": "B", "positive": "P3", "negative": "N3"}
+    ).json()["id"]
+    rows = client.get("/api/pairs").json()
+    a = next(p for p in rows if p["id"] == p1)
+    b = next(p for p in rows if p["id"] == p2)
+    # version row ids, not version_no: the two pairs' currents are distinct rows
+    assert a["current"]["version_id"] != b["current"]["version_id"]
+    detail = client.get(f"/api/pairs/{p1}").json()
+    assert detail["current"]["version_id"] == a["current"]["version_id"]
+    assert detail["versions"][1]["version_no"] == detail["current"]["version_no"] == 2
 
 
 def test_expand_route_uses_llm_dependency(client):

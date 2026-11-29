@@ -30,6 +30,7 @@ def fresh_state():
         "uploads": 0,
         "upload_name": "cat_00001_.png",
         "fail_next": False,
+        "view_fail": False,
     }
 
 
@@ -51,6 +52,8 @@ def make_handler(state):
         if req.method == "GET" and path == "/queue":
             return httpx.Response(200, json=state["queues"])
         if req.method == "GET" and path == "/view":
+            if state["view_fail"]:
+                return httpx.Response(500, text="purged")
             return httpx.Response(200, content=b"IMGDATA", headers={"content-type": "image/png"})
         if req.method == "POST" and path == "/upload/image":
             state["uploads"] += 1
@@ -216,6 +219,28 @@ def test_list_filters_and_order(client):
     assert client.get("/api/generations", params={"status": "done"}).json()[0]["id"] == gid1
     assert client.get("/api/generations", params={"status": "queued"}).json()[0]["id"] == gid2
     assert client.get("/api/generations", params={"template_id": tid}).json()[0]["id"] == gid2
+
+
+def test_fetch_failure_marks_error_not_hang(client, data_dir):
+    state = fresh_state()
+    mount(client, state)
+    tid = import_template(client)
+    state["history"] = {"p-1": HISTORY_SUCCESS["p-1"]}
+    state["view_fail"] = True  # ComfyUI purged its outputs: /view keeps failing
+    gid = client.post("/api/generations", json=gen_body(tid)).json()["id"]
+    body = wait_status(client, gid, {"error"}, tries=100)
+    assert body["status"] == "error"
+    assert "fetch" in body["error"].lower()
+
+
+def test_poll_marks_running_when_comfyui_has_it_queued(client):
+    state = fresh_state()
+    mount(client, state)
+    tid = import_template(client)
+    state["queues"]["queue_running"] = [[1, "p-1", {}, {}]]
+    gid = client.post("/api/generations", json=gen_body(tid)).json()["id"]
+    body = wait_status(client, gid, {"running"}, tries=100)
+    assert body["status"] == "running"
 
 
 def test_image_file_route(client, data_dir):

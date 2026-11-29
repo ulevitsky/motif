@@ -126,8 +126,15 @@ async def _finish(session_factory, comfy: ComfyClient, generation_id: int, entry
             out_dir = Path(data_dir) / "images" / str(generation_id)
             out_dir.mkdir(parents=True, exist_ok=True)
             for ref in images:
-                data = await comfy.fetch_image(ref)
-                fp = out_dir / ref["filename"]
+                try:
+                    data = await comfy.fetch_image(ref)
+                except (httpx.HTTPError, ComfyError) as e:
+                    # ComfyUI purged its outputs or unreachable: the job is over
+                    row.status = "error"
+                    row.error = f"Failed to fetch result image {ref['filename']}: {e}"
+                    await session.commit()
+                    return
+                fp = out_dir / Path(ref["filename"]).name
                 fp.write_bytes(data)
                 session.add(
                     GenerationImage(
@@ -140,6 +147,14 @@ async def _finish(session_factory, comfy: ComfyClient, generation_id: int, entry
         await session.commit()
 
 
+async def _mark_running(session_factory, generation_id: int) -> None:
+    async with session_factory() as session:
+        row = await session.get(Generation, generation_id)
+        if row is not None and row.status == "queued":
+            row.status = "running"
+            await session.commit()
+
+
 async def poll(
     generation_id: int,
     prompt_id: str,
@@ -150,23 +165,29 @@ async def poll(
     interval_s: float = 1.0,
 ) -> None:
     started = time.monotonic()
+    marked_running = False
     try:
         while True:
             try:
                 entry = await comfy.get_history(prompt_id)
-                if entry is not None:
-                    await _finish(session_factory, comfy, generation_id, entry, data_dir)
-                    return
-                if time.monotonic() - started > lost_after_s and not await comfy.in_queue(prompt_id):
-                    async with session_factory() as session:
-                        row = await session.get(Generation, generation_id)
-                        if row is not None:
-                            row.status = "lost"
-                            row.error = "ComfyUI has no record of this job"
-                            await session.commit()
-                    return
+                in_queue = await comfy.in_queue(prompt_id)
             except (ComfyError, httpx.HTTPError):
-                pass  # transient failure or ComfyUI briefly unreachable: keep polling
+                await asyncio.sleep(interval_s)  # transient failure: keep polling, no lost marking
+                continue
+            if entry is not None:
+                await _finish(session_factory, comfy, generation_id, entry, data_dir)
+                return
+            if in_queue and not marked_running:
+                marked_running = True
+                await _mark_running(session_factory, generation_id)
+            if not in_queue and time.monotonic() - started > lost_after_s:
+                async with session_factory() as session:
+                    row = await session.get(Generation, generation_id)
+                    if row is not None:
+                        row.status = "lost"
+                        row.error = "ComfyUI has no record of this job"
+                        await session.commit()
+                return
             await asyncio.sleep(interval_s)
     finally:
         ACTIVE.pop(generation_id, None)

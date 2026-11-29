@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 import os
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 
 from app.db import data_dir, make_engine, make_session_maker
@@ -43,6 +43,12 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     async def health():
         return {"status": "ok"}
+
+    # unknown /api/* paths are errors, not the SPA shell (registered last of the API
+    # routes, before the SPA catch-all below)
+    @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "DELETE"], include_in_schema=False)
+    async def api_not_found(rest: str):
+        raise HTTPException(status_code=404, detail="Not Found")
 
     static_dir = os.environ.get("MOTIF_STATIC_DIR")
     if static_dir and (Path(static_dir) / "index.html").is_file():
