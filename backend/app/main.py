@@ -6,6 +6,7 @@ from app.db import data_dir, make_engine, make_session_maker
 from app.models import Base
 from app.routes.pairs_routes import router as pairs_router
 from app.routes.settings_routes import router as settings_router
+from app.routes.templates_routes import router as templates_router
 from app.settings_svc import get_doc
 
 
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
     app.state.data_dir = data_dir()
     app.include_router(settings_router)
     app.include_router(pairs_router)
+    app.include_router(templates_router)
 
     @app.get("/api/health")
     async def health():
