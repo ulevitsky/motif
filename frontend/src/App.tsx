@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import PairsView from "./views/PairsView";
 import SettingsView from "./views/SettingsView";
+import TemplatesView from "./views/TemplatesView";
 
 const TABS: [string, string][] = [
   ["/generate", "Generate"],
@@ -29,7 +30,7 @@ export default function App() {
           <Route path="/" element={<Navigate to="/generate" replace />} />
           <Route path="/generate" element={<ComingSoon name="Generate" />} />
           <Route path="/pairs" element={<PairsView />} />
-          <Route path="/templates" element={<ComingSoon name="Templates" />} />
+          <Route path="/templates" element={<TemplatesView />} />
           <Route path="/history" element={<ComingSoon name="History" />} />
           <Route path="/settings" element={<SettingsView />} />
         </Routes>
