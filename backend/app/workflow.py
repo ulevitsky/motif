@@ -1,0 +1,103 @@
+import copy
+import random
+from dataclasses import dataclass, field
+from typing import Any
+
+TEXT_CLASS = "CLIPTextEncode"
+IMAGE_CLASS = "LoadImage"
+MASK_CLASS = "LoadImageMask"
+SAMPLER_CLASSES = {"KSampler", "KSamplerAdvanced", "SamplerCustom", "SamplerCustomAdvanced"}
+AUTO_PARAMS = {
+    "seed": "int",
+    "steps": "int",
+    "cfg": "float",
+    "denoise": "float",
+    "sampler_name": "str",
+    "scheduler": "str",
+}
+
+
+@dataclass
+class Param:
+    node: str
+    input: str
+    type: str
+    default: Any = None
+
+
+@dataclass
+class SlotMap:
+    positive: list[str] = field(default_factory=list)
+    negative: list[str] = field(default_factory=list)
+    image: str | None = None
+    params: dict[str, Param] = field(default_factory=dict)
+
+
+@dataclass
+class ScanResult:
+    slot_map: SlotMap
+    candidates: list[str]
+    inpaint_shaped: bool
+
+
+def scan(api_json: dict) -> ScanResult:
+    if "nodes" in api_json or "links" in api_json:
+        raise ValueError(
+            "Workflow looks like a UI export — use Save (API format) from ComfyUI"
+        )
+    positive: list[str] = []
+    negative: list[str] = []
+    image: str | None = None
+    inpaint_shaped = False
+    params: dict[str, Param] = {}
+    candidates = [
+        node_id for node_id, node in api_json.items()
+        if node.get("class_type") == TEXT_CLASS
+    ]
+    for node_id, node in api_json.items():
+        class_type = node.get("class_type")
+        inputs = node.get("inputs") or {}
+        if class_type == IMAGE_CLASS and image is None:
+            image = node_id
+        if class_type == MASK_CLASS:
+            inpaint_shaped = True
+        if class_type in SAMPLER_CLASSES:
+            for link_key, bucket in (("positive", positive), ("negative", negative)):
+                link = inputs.get(link_key)
+                origin = link[0] if isinstance(link, list) and link else None
+                if origin in api_json and api_json[origin].get("class_type") == TEXT_CLASS:
+                    if origin not in bucket:
+                        bucket.append(origin)
+            for name, ntype in AUTO_PARAMS.items():
+                if name in inputs and name not in params:
+                    params[name] = Param(node=node_id, input=name, type=ntype, default=inputs[name])
+    return ScanResult(SlotMap(positive, negative, image, params), candidates, inpaint_shaped)
+
+
+def resolve_param(param: Param, value: Any) -> Any:
+    if param.input == "seed" and value is None:
+        return random.randint(0, 2**53 - 1)
+    return param.default if value is None else value
+
+
+def render(
+    api_json: dict,
+    slot_map: SlotMap,
+    *,
+    positive: str,
+    negative: str,
+    params: dict[str, Any],
+    image_name: str | None = None,
+) -> dict:
+    wf = copy.deepcopy(api_json)
+    for node_id in slot_map.positive:
+        wf[node_id]["inputs"]["text"] = positive
+    for node_id in slot_map.negative:
+        wf[node_id]["inputs"]["text"] = negative
+    if slot_map.image and image_name is not None:
+        wf[slot_map.image]["inputs"]["image"] = image_name
+    for name, value in params.items():
+        param = slot_map.params.get(name)
+        if param:
+            wf[param.node]["inputs"][param.input] = resolve_param(param, value)
+    return wf
