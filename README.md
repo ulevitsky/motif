@@ -24,3 +24,14 @@ Data lives in `backend/data/` (override with `MOTIF_DATA_DIR`).
 Configuration is in the app's Settings tab: ComfyUI URL, LLM base URL (include `/v1`),
 model, API key. Environment variables (`MOTIF_COMFYUI_URL`, `MOTIF_LLM_BASE_URL`,
 `MOTIF_LLM_API_KEY`, `MOTIF_LLM_MODEL`) seed the settings on first boot only.
+
+## Docker
+
+```bash
+docker compose up --build
+# app on http://127.0.0.1:8000 ; SQLite and images persist in the motif-data volume
+docker compose down        # stops; add -v to wipe data
+```
+
+Point `MOTIF_COMFYUI_URL` at wherever ComfyUI runs. `host.docker.internal` resolves to
+the Docker host via `extra_hosts` (Linux included).

@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
+import os
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 
 from app.db import data_dir, make_engine, make_session_maker
 from app.generations_svc import cancel_pollers, recover_pending
@@ -40,5 +43,17 @@ def create_app() -> FastAPI:
     @app.get("/api/health")
     async def health():
         return {"status": "ok"}
+
+    static_dir = os.environ.get("MOTIF_STATIC_DIR")
+    if static_dir and (Path(static_dir) / "index.html").is_file():
+        root = Path(static_dir).resolve()
+
+        # registered last: /api/* always matches first; serves the built SPA
+        @app.get("/{spa_path:path}", include_in_schema=False)
+        async def spa(spa_path: str):
+            candidate = (root / spa_path).resolve()
+            if spa_path and candidate.is_file() and root in candidate.parents:
+                return FileResponse(candidate)
+            return FileResponse(root / "index.html")
 
     return app

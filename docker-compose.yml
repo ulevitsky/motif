@@ -1,0 +1,18 @@
+services:
+  motif:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - "motif-data:/data"
+    environment:
+      # seed values; the Settings UI overrides them after first boot
+      MOTIF_COMFYUI_URL: http://host.docker.internal:8188
+      # MOTIF_LLM_BASE_URL:
+      # MOTIF_LLM_API_KEY:
+      # MOTIF_LLM_MODEL:
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  motif-data:
