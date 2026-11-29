@@ -1,0 +1,26 @@
+# Motif
+
+A local, single-user tool for prompt-driven image generation with ComfyUI:
+compose positive/negative prompt pairs, have an OpenAI-compatible LLM turn rough ideas
+into detailed editable prompts, and keep a full re-runnable history of every generation.
+See `docs/architecture.md` for the design.
+
+## Development
+
+```bash
+# backend (terminal 1)
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
+.venv/bin/uvicorn app.main:create_app --factory --port 8000
+
+# frontend (terminal 2)
+cd frontend
+npm install
+npm run dev   # proxies /api to the backend on :8000
+```
+
+Data lives in `backend/data/` (override with `MOTIF_DATA_DIR`).
+Configuration is in the app's Settings tab: ComfyUI URL, LLM base URL (include `/v1`),
+model, API key. Environment variables (`MOTIF_COMFYUI_URL`, `MOTIF_LLM_BASE_URL`,
+`MOTIF_LLM_API_KEY`, `MOTIF_LLM_MODEL`) seed the settings on first boot only.

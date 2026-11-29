@@ -1,0 +1,86 @@
+import { useEffect, useState } from "react";
+import { api } from "../api";
+import type { APIResult, Settings } from "../types";
+
+export default function SettingsView() {
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [comfyUrl, setComfyUrl] = useState("");
+  const [baseUrl, setBaseUrl] = useState("");
+  const [model, setModel] = useState("");
+  const [apiKey, setApiKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [tests, setTests] = useState<{ comfy?: APIResult; llm?: APIResult }>({});
+
+  useEffect(() => {
+    api.getSettings().then((s) => {
+      setSettings(s);
+      setComfyUrl(s.comfyui_url);
+      setBaseUrl(s.llm.base_url);
+      setModel(s.llm.model);
+    });
+  }, []);
+
+  async function save() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const patch: Parameters<typeof api.saveSettings>[0] = { comfyui_url: comfyUrl };
+      patch.llm = { base_url: baseUrl, model };
+      if (apiKey) patch.llm!.api_key = apiKey;
+      const s = await api.saveSettings(patch);
+      setSettings(s);
+      setMessage("Saved");
+      setApiKey("");
+    } catch (e) {
+      setMessage(`Save failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function runTest(which: "comfy" | "llm") {
+    try {
+      const result = which === "comfy" ? await api.testComfyUI() : await api.testLLM();
+      setTests((t) => ({ ...t, [which]: result }));
+    } catch (e) {
+      setTests((t) => ({ ...t, [which]: { ok: false, detail: String(e) } }));
+    }
+  }
+
+  return (
+    <div>
+      <h2>Settings</h2>
+      <fieldset>
+        <legend>ComfyUI</legend>
+        <label>
+          URL
+          <input value={comfyUrl} placeholder="http://127.0.0.1:8188" onChange={(e) => setComfyUrl(e.target.value)} />
+        </label>
+        <button onClick={() => runTest("comfy")}>Test ComfyUI</button>
+        {tests.comfy && <p className={tests.comfy.ok ? "ok" : "err"}>{tests.comfy.detail}</p>}
+      </fieldset>
+      <fieldset>
+        <legend>LLM (OpenAI-compatible)</legend>
+        <label>
+          Base URL (includes /v1)
+          <input value={baseUrl} placeholder="http://127.0.0.1:11434/v1" onChange={(e) => setBaseUrl(e.target.value)} />
+        </label>
+        <label>
+          Model
+          <input value={model} onChange={(e) => setModel(e.target.value)} />
+        </label>
+        <label>
+          API key {settings?.llm.api_key_set && <span className="muted">(one is saved — leave blank to keep it)</span>}
+          <input value={apiKey} type="password" placeholder={settings?.llm.api_key_set ? "********" : "optional"} onChange={(e) => setApiKey(e.target.value)} />
+        </label>
+        <button onClick={() => runTest("llm")}>Test LLM</button>
+        {tests.llm && <p className={tests.llm.ok ? "ok" : "err"}>{tests.llm.detail}</p>}
+      </fieldset>
+      <button onClick={save} disabled={busy}>
+        {busy ? "Saving…" : "Save settings"}
+      </button>
+      {message && <p className="muted">{message}</p>}
+    </div>
+  );
+}
