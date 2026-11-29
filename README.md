@@ -36,5 +36,16 @@ docker compose down        # stops; add -v to wipe data
 Point `MOTIF_COMFYUI_URL` at wherever ComfyUI runs. `host.docker.internal` resolves to
 the Docker host via `extra_hosts` (Linux included).
 
-Set `MOTIF_PORT` to pick a different host port (default 8000) — Compose, the Vite dev
-proxy and the README commands all honour it:
+Set `MOTIF_PORT` to pick a different host port (default 8000).
+By default the app only listens on `127.0.0.1`. To use it from other devices on your
+network, set `MOTIF_BIND=0.0.0.0`:
+
+```bash
+MOTIF_BIND=0.0.0.0 MOTIF_PORT=8000 docker compose up
+```
+
+**Heads-up:** Motif has no authentication (single-user by design). `MOTIF_BIND=0.0.0.0`
+means anyone who can reach the port can read your prompt history and run generations
+using your configured models/keys — your ComfyUI/LLM API keys never leave the server
+(the browser only ever talks to Motif itself), but the tool itself is unguarded. Put a
+reverse proxy with auth in front of it if that matters.

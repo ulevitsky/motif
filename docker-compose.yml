@@ -2,7 +2,7 @@ services:
   motif:
     build: .
     ports:
-      - "127.0.0.1:${MOTIF_PORT:-8000}:8000"
+      - "${MOTIF_BIND:-127.0.0.1}:${MOTIF_PORT:-8000}:8000"
     volumes:
       - "motif-data:/data"
     environment:
