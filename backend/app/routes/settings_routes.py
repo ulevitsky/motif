@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from typing import Literal
+from app.enhancement_providers import ProviderConfig
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.comfy import ComfyClient
@@ -15,11 +17,16 @@ class LLMIn(BaseModel):
     base_url: str | None = None
     api_key: str | None = None
     model: str | None = None
+    name: str | None = None
+    response_format: Literal["json_schema", "json_object", "none"] | None = None
+    supported_parameters: list[Literal["temperature", "max_output_tokens", "top_p", "seed"]] | None = None
+    token_parameter: Literal["max_tokens", "max_completion_tokens"] | None = None
 
 
 class SettingsIn(BaseModel):
     comfyui_url: str | None = None
     llm: LLMIn | None = None
+    llm_providers: dict[str, ProviderConfig] | None = None
 
 
 @router.get("")
@@ -29,6 +36,8 @@ async def read_settings(session: AsyncSession = Depends(get_session)):
 
 @router.put("")
 async def update_settings(body: SettingsIn, session: AsyncSession = Depends(get_session)):
+    if body.llm_providers is not None and "default" in body.llm_providers:
+        raise HTTPException(422, "default is reserved for the main LLM settings")
     return masked(await save_settings(session, body.model_dump()))
 
 

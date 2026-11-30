@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
-import type { PairDetail, PairSummary } from "../types";
+import type { PairDetail, PairSummary, EnhancementMetadata } from "../types";
 
-type Origin = "manual" | "llm_expand" | "llm_refine";
+import EnhancementPanel from "../components/EnhancementPanel";
+import ModelSelect from "../components/ModelSelect";
+
+type Origin = "manual" | "llm_expand" | "llm_refine" | "llm_enhance";
 
 export default function PairsView() {
+  const [modelId, setModelId] = useState<number | null>(null);
   const [pairs, setPairs] = useState<PairSummary[]>([]);
   const [selected, setSelected] = useState<PairDetail | null>(null);
   const [title, setTitle] = useState("");
   const [positive, setPositive] = useState("");
   const [negative, setNegative] = useState("");
   const [origin, setOrigin] = useState<Origin>("manual");
-  const [idea, setIdea] = useState("");
-  const [instruction, setInstruction] = useState("");
+  const [enhancementMetadata, setEnhancementMetadata] = useState<EnhancementMetadata | null>(null);
   const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
 
@@ -33,42 +36,17 @@ export default function PairsView() {
         setPositive(p.current.positive);
         setNegative(p.current.negative);
         setOrigin("manual");
+        setEnhancementMetadata(null);
         setNote("");
         setMessage("");
       })
       .catch((e) => setMessage(String(e)));
   }
 
-  async function runExpand() {
-    setMessage("");
-    try {
-      const p = await api.expand(idea);
-      setPositive(p.positive);
-      setNegative(p.negative);
-      setOrigin("llm_expand");
-      setInstruction("");
-    } catch (e) {
-      setMessage(String(e));
-    }
-  }
-
-  async function runRefine() {
-    setMessage("");
-    try {
-      const p = await api.refine(positive, negative, instruction);
-      setPositive(p.positive);
-      setNegative(p.negative);
-      setOrigin("llm_refine");
-      setInstruction("");
-    } catch (e) {
-      setMessage(String(e));
-    }
-  }
-
   async function saveToLibrary() {
     setMessage("");
     try {
-      const detail = await api.createPair({ title, positive, negative, origin });
+      const detail = await api.createPair({ title, positive, negative, origin, enhancement_metadata: enhancementMetadata });
       setSelected(detail);
       setTitle(detail.title);
       await loadPairs();
@@ -82,7 +60,7 @@ export default function PairsView() {
     if (!selected) return;
     setMessage("");
     try {
-      await api.addVersion(selected.id, { positive, negative, note, origin });
+      await api.addVersion(selected.id, { positive, negative, note, origin, enhancement_metadata: enhancementMetadata });
       openPair(selected.id);
       await loadPairs();
       setMessage("Saved as new version");
@@ -95,22 +73,7 @@ export default function PairsView() {
     <div>
       <h2>Prompt pairs</h2>
       <div className="card">
-        <label>
-          Idea for the LLM
-          <input value={idea} placeholder="a cozy ramen shop at night, anime style" onChange={(e) => setIdea(e.target.value)} />
-        </label>
-        <button onClick={runExpand} disabled={!idea}>
-          Expand idea → prompt pair
-        </button>
-        <button onClick={runRefine} disabled={!instruction || (!positive && !negative)}>
-          Refine current text
-        </button>
-        <input
-          value={instruction}
-          placeholder="refine instruction, e.g. 'make it moodier'"
-          onChange={(e) => setInstruction(e.target.value)}
-          style={{ marginTop: "0.4rem" }}
-        />
+        <ModelSelect value={modelId} onChange={setModelId} />
         <label>
           Positive prompt
           <textarea value={positive} onChange={(e) => setPositive(e.target.value)} />
@@ -119,6 +82,8 @@ export default function PairsView() {
           Negative prompt
           <textarea value={negative} onChange={(e) => setNegative(e.target.value)} />
         </label>
+        <EnhancementPanel positive={positive} negative={negative} imageModelId={modelId} onSaved={() => { loadPairs().catch(e => setMessage(String(e))); }}
+          onApply={(p, n, metadata) => { setPositive(p); setNegative(n); setEnhancementMetadata(metadata); setOrigin("llm_enhance"); }} />
         <label>
           Title
           <input value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -129,6 +94,7 @@ export default function PairsView() {
             <option value="manual">manual</option>
             <option value="llm_expand">llm_expand</option>
             <option value="llm_refine">llm_refine</option>
+            <option value="llm_enhance">llm_enhance</option>
           </select>
         </label>
         <label>
@@ -165,7 +131,9 @@ export default function PairsView() {
                 <tr key={v.version_no}>
                   <td>{v.version_no}</td>
                   <td>{v.origin}</td>
-                  <td>{v.note}</td>
+                  <td>{v.note}{v.enhancement_metadata && <details><summary>Enhancement metadata</summary>
+                    <pre className="metadata-json">{JSON.stringify(v.enhancement_metadata, null, 2)}</pre>
+                  </details>}</td>
                   <td>{v.positive.length > 60 ? v.positive.slice(0, 60) + "…" : v.positive}</td>
                   <td>
                     <button
@@ -173,6 +141,7 @@ export default function PairsView() {
                         setPositive(v.positive);
                         setNegative(v.negative);
                         setOrigin("manual");
+        setEnhancementMetadata(null);
                       }}
                     >
                       Load

@@ -19,6 +19,10 @@ def test_upgrade_head_creates_all_tables(tmp_path):
         )
     }
     assert {
+        "enhancement_profile_versions",
+        "variant_enhancements",
+        "image_models",
+        "template_models",
         "settings",
         "templates",
         "prompt_pairs",

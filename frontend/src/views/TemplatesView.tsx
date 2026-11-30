@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { TemplateDetail, TemplateParam, TemplateSummary } from "../types";
 
+import ModelSelect from "../components/ModelSelect";
+
 type DraftParams = Record<string, TemplateParam>;
 
 function nodeClass(detail: TemplateDetail, nodeId: string): string {
@@ -33,6 +35,8 @@ function inferredType(info: unknown, cls: string, input: string): string {
 export default function TemplatesView() {
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [detail, setDetail] = useState<TemplateDetail | null>(null);
+  const [importModelId, setImportModelId] = useState<number | null>(null);
+  const [modelId, setModelId] = useState<number | null>(null);
   const [name, setName] = useState("");
   const [jsonText, setJsonText] = useState("");
   const [positive, setPositive] = useState<string[]>([]);
@@ -56,6 +60,7 @@ export default function TemplatesView() {
       .getTemplate(id)
       .then((d) => {
         setDetail(d);
+        setModelId(d.model_id);
         setPositive(d.slot_map.positive);
         setNegative(d.slot_map.negative);
         setParams(d.slot_map.params);
@@ -76,8 +81,9 @@ export default function TemplatesView() {
         negative,
         image: detail.slot_map.image,
         params,
+        model_id: modelId,
       });
-      setTemplates(await api.listTemplates());
+      await load();
       setMessage(`Saved template "${summary.name}"`);
     } catch (e) {
       setMessage(String(e));
@@ -121,6 +127,7 @@ export default function TemplatesView() {
           Name
           <input value={name} placeholder="SDXL txt2img" onChange={(e) => setName(e.target.value)} />
         </label>
+        <ModelSelect value={importModelId} onChange={setImportModelId} />
         <label>
           Workflow JSON — paste ComfyUI's <strong>Save (API format)</strong> export
           <textarea value={jsonText} onChange={(e) => setJsonText(e.target.value)} />
@@ -129,7 +136,7 @@ export default function TemplatesView() {
           onClick={async () => {
             setMessage("");
             try {
-              const t = await api.importTemplate(name || "Untitled", jsonText);
+              const t = await api.importTemplate(name || "Untitled", jsonText, importModelId);
               setName("");
               setJsonText("");
               await load();
@@ -154,6 +161,7 @@ export default function TemplatesView() {
           {detail.inpaint_shaped && (
             <p className="err">This workflow is inpaint-shaped (mask loader). Not supported in v1.</p>
           )}
+          <ModelSelect value={modelId} onChange={setModelId} />
           <h4>Positive prompt nodes</h4>
           {detail.candidates.length === 0 && <p className="muted">No text-encode nodes found.</p>}
           {detail.candidates.map((id) => (
@@ -218,7 +226,7 @@ export default function TemplatesView() {
               Add
             </button>
           </p>
-          <button onClick={saveSlots}>Save slot mapping</button>
+          <button onClick={saveSlots}>Save workflow settings</button>
           <button onClick={() => remove(detail.id)}>Delete template</button>
         </div>
       )}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type GenerationInput } from "../api";
 import type { GenerationRecord, InputImage, PairSummary, TemplateDetail, TemplateSummary } from "../types";
+import EnhancementPanel from "../components/EnhancementPanel";
 import JobCard from "../components/JobCard";
 
 export default function GenerateView() {
@@ -12,7 +13,6 @@ export default function GenerateView() {
   const [pairVersionId, setPairVersionId] = useState<number | null>(null);
   const [positive, setPositive] = useState("");
   const [negative, setNegative] = useState("");
-  const [idea, setIdea] = useState("");
   const [inputImage, setInputImage] = useState<InputImage | null>(null);
   const [paramValues, setParamValues] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -128,27 +128,7 @@ export default function GenerateView() {
                 ))}
               </select>
             </label>
-            <label>
-              Idea → LLM draft
-              <input value={idea} placeholder="optional: describe the idea, then expand" onChange={(e) => setIdea(e.target.value)} />
-            </label>
-            <button
-              onClick={async () => {
-                setMessage("");
-                try {
-                  const p = await api.expand(idea);
-                  setPositive(p.positive);
-                  setNegative(p.negative);
-                  setPairId(null);
-                } catch (e) {
-                  setMessage(String(e));
-                }
-              }}
-              disabled={!idea}
-            >
-              Expand idea
-            </button>
-
+            <p className="muted">Prompt guidance: {detail.model_name ?? "generic"} (configured in Templates).</p>
             <label>
               Positive prompt
               <textarea value={positive} onChange={(e) => setPositive(e.target.value)} />
@@ -157,6 +137,10 @@ export default function GenerateView() {
               Negative prompt
               <textarea value={negative} onChange={(e) => setNegative(e.target.value)} />
             </label>
+
+            <EnhancementPanel key={detail.id} positive={positive} negative={negative} templateId={detail.id}
+              onSaved={() => { api.listPairs().then(setPairs).catch(e => setMessage(String(e))); }}
+              onApply={(p, n) => { setPositive(p); setNegative(n); setPairId(null); setPairVersionId(null); }} />
 
             {detail.slot_map.image && (
               <label>

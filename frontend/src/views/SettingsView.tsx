@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { APIResult, Settings } from "../types";
 
+import ProviderSettings from "../components/ProviderSettings";
+
 export default function SettingsView() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [comfyUrl, setComfyUrl] = useState("");
@@ -77,6 +79,7 @@ export default function SettingsView() {
         <button onClick={() => runTest("llm")}>Test LLM</button>
         {tests.llm && <p className={tests.llm.ok ? "ok" : "err"}>{tests.llm.detail}</p>}
       </fieldset>
+      <ProviderSettings />
       <button onClick={save} disabled={busy}>
         {busy ? "Saving…" : "Save settings"}
       </button>

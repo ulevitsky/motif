@@ -102,3 +102,37 @@ class InputImage(Base):
     path: Mapped[str] = mapped_column(String)
     comfy_name: Mapped[str] = mapped_column(String)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+
+class ImageModel(Base):
+    __tablename__ = "image_models"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    name: Mapped[str] = mapped_column(String)
+    positive_instructions: Mapped[str] = mapped_column(Text, default="")
+    negative_instructions: Mapped[str] = mapped_column(Text, default="")
+    notes: Mapped[str] = mapped_column(Text, default="")
+    source_url: Mapped[str] = mapped_column(Text, default="")
+
+
+class TemplateModel(Base):
+    __tablename__ = "template_models"
+
+    template_id: Mapped[int] = mapped_column(ForeignKey("templates.id", ondelete="CASCADE"), primary_key=True)
+    model_id: Mapped[int] = mapped_column(ForeignKey("image_models.id"))
+
+
+class EnhancementProfileVersion(Base):
+    __tablename__ = "enhancement_profile_versions"
+
+    profile_id: Mapped[str] = mapped_column(String, primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    document: Mapped[dict] = mapped_column(JSON)
+
+
+class VariantEnhancement(Base):
+    """Enhancement provenance attached to an existing prompt pair version."""
+    __tablename__ = "variant_enhancements"
+
+    version_id: Mapped[int] = mapped_column(ForeignKey("pair_versions.id", ondelete="CASCADE"), primary_key=True)
+    metadata_json: Mapped[dict] = mapped_column(JSON)
