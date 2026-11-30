@@ -1,3 +1,6 @@
+import { Textarea } from "./ui/textarea";
+import { Input } from "./ui/input";
+import { Button } from "./ui/button";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { acceptanceEdits, canAccept, lockedFragments, preservesLocks, selectPrompts, textDiff } from "../enhancement";
@@ -120,30 +123,30 @@ export default function EnhancementPanel({ positive, negative, templateId, image
       <label>LLM provider<select value={providerId} onChange={e => {
         setProviderId(e.target.value); setModel(providers.find(p => p.id === e.target.value)?.model ?? ""); setParameters({});
       }}>{providers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-      <label>Enhancing LLM model<input value={model} onChange={e => setModel(e.target.value)} /></label>
+      <label>Enhancing LLM model<Input value={model} onChange={e => setModel(e.target.value)} /></label>
       <label>Mode<select value={mode} onChange={e => { setMode(e.target.value as EnhancementMode); setParameters({}); }}>
         {(profile?.supported_modes ?? []).map(m => <option key={m} value={m}>{m}</option>)}
       </select></label>
       <label>Target prompts<select value={target} onChange={e => setTarget(e.target.value as EnhancementTarget)}>
         <option value="both">Both prompts</option><option value="positive">Positive only</option><option value="negative">Negative only</option>
       </select></label>
-      <label>Output language<input value={language} onChange={e => setLanguage(e.target.value)} /></label>
+      <label>Output language<Input value={language} onChange={e => setLanguage(e.target.value)} /></label>
     </div>
     {profile && <p className="muted">{profile.description}</p>}
-    <label>Additional instructions (optional)<textarea value={instructions} onChange={e => setInstructions(e.target.value)} /></label>
+    <label>Additional instructions (optional)<Textarea value={instructions} onChange={e => setInstructions(e.target.value)} /></label>
     <details><summary>Locked fragments and inference settings</summary>
       <p>Enter exact fragments, one per line. Locked text must already appear in the corresponding prompt.</p>
-      <label>Locked positive fragments<textarea value={positiveLocks} onChange={e => setPositiveLocks(e.target.value)} /></label>
-      <label>Locked negative fragments<textarea value={negativeLocks} onChange={e => setNegativeLocks(e.target.value)} /></label>
+      <label>Locked positive fragments<Textarea value={positiveLocks} onChange={e => setPositiveLocks(e.target.value)} /></label>
+      <label>Locked negative fragments<Textarea value={negativeLocks} onChange={e => setNegativeLocks(e.target.value)} /></label>
       <div className="enhancement-grid">{(["temperature", "max_output_tokens", "top_p", "seed"] as const).map(key =>
         <label key={key}>{key.replaceAll("_", " ")}
-          <input type="number" step={key === "temperature" || key === "top_p" ? "0.1" : "1"}
+          <Input type="number" step={key === "temperature" || key === "top_p" ? "0.1" : "1"}
             disabled={!provider?.supported_parameters.includes(key)} value={parameters[key] ?? defaults[key] ?? ""}
             onChange={e => setParameters({ ...parameters, [key]: e.target.value === "" ? undefined : Number(e.target.value) })} />
           {!provider?.supported_parameters.includes(key) && <span className="muted">Not supported by this provider</span>}
         </label>)}</div>
     </details>
-    <button onClick={() => run()} disabled={busy || !profile || !model.trim() || (!positive && !negative)}>{busy ? "Working…" : "Enhance"}</button>
+    <Button onClick={() => run()} disabled={busy || !profile || !model.trim() || (!positive && !negative)}>{busy ? "Working…" : "Enhance"}</Button>
     {error && <p className="err" role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {review && <div aria-label="Enhancement review">
@@ -153,14 +156,14 @@ export default function EnhancementPanel({ positive, negative, templateId, image
       {(!locksValid.positive || !locksValid.negative) && <p className="err">An edited result changed a locked fragment. Restore it before accepting or saving.</p>}
       {(["positive", "negative"] as const).map(side => <div key={side}>
         <h4>{side === "positive" ? "Positive" : "Negative"} prompt</h4>
-        <label>Original<textarea readOnly value={review.request[`${side}_prompt`]} /></label>
-        <label>Enhanced (editable)<textarea value={edited[side]} readOnly={!canAccept(review.request.mode, review.request.target, side)}
+        <label>Original<Textarea readOnly value={review.request[`${side}_prompt`]} /></label>
+        <label>Enhanced (editable)<Textarea value={edited[side]} readOnly={!canAccept(review.request.mode, review.request.target, side)}
           onChange={e => setEdited({ ...edited, [side]: e.target.value })} /></label>
         <div className="prompt-diff" aria-label={`${side} textual differences`}>{textDiff(review.request[`${side}_prompt`], edited[side]).map((part, i) =>
           part.kind === "add" ? <ins key={i}>{part.text}</ins> : part.kind === "remove" ? <del key={i}>{part.text}</del> : <span key={i}>{part.text}</span>)}</div>
-        <button onClick={() => apply(side)} disabled={busy || stale || !locksValid[side] || !canAccept(review.request.mode, review.request.target, side)}>
-          {accepted[side] ? `Accept ${side} again` : `Accept ${side}`}</button>
-        <label className="inline-choice"><input type="checkbox" checked={include[side]} disabled={!canAccept(review.request.mode, review.request.target, side)}
+        <Button onClick={() => apply(side)} disabled={busy || stale || !locksValid[side] || !canAccept(review.request.mode, review.request.target, side)}>
+          {accepted[side] ? `Accept ${side} again` : `Accept ${side}`}</Button>
+        <label className="inline-choice"><Input type="checkbox" checked={include[side]} disabled={!canAccept(review.request.mode, review.request.target, side)}
           onChange={e => setInclude({ ...include, [side]: e.target.checked })} />Include enhanced {side} in named variant</label>
       </div>)}
       {(["changes", "ambiguities", "contradictions", "suggestions"] as const).map(key => <div key={key}>
@@ -168,10 +171,10 @@ export default function EnhancementPanel({ positive, negative, templateId, image
         {review.result[key].length ? <ul>{review.result[key].map((item, i) => <li key={i}>{item}</li>)}</ul> : <p className="muted">None reported.</p>}
       </div>)}
       {review.result.recommended_aspect_ratio && <p>Recommended aspect ratio: <strong>{review.result.recommended_aspect_ratio}</strong>. Generation settings are unchanged.</p>}
-      <button onClick={() => { setReview(null); setNotice("Review dismissed. Accepted changes remain in the editor."); }} disabled={busy}>Reject remaining changes</button>
-      <button onClick={() => run(true)} disabled={busy || accepted.positive || accepted.negative || stale}>Regenerate result</button>
-      <label>Named prompt variant<input value={variantName} onChange={e => setVariantName(e.target.value)} /></label>
-      <button onClick={saveVariant} disabled={busy || (include.positive && !locksValid.positive) || (include.negative && !locksValid.negative) || !variantName.trim()}>Save as named variant</button>
+      <Button onClick={() => { setReview(null); setNotice("Review dismissed. Accepted changes remain in the editor."); }} disabled={busy}>Reject remaining changes</Button>
+      <Button onClick={() => run(true)} disabled={busy || accepted.positive || accepted.negative || stale}>Regenerate result</Button>
+      <label>Named prompt variant<Input value={variantName} onChange={e => setVariantName(e.target.value)} /></label>
+      <Button onClick={saveVariant} disabled={busy || (include.positive && !locksValid.positive) || (include.negative && !locksValid.negative) || !variantName.trim()}>Save as named variant</Button>
     </div>}
   </section>;
 }

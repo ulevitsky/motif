@@ -1,3 +1,6 @@
+import { Textarea } from "../components/ui/textarea";
+import { Input } from "../components/ui/input";
+import { Button } from "../components/ui/button";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { TemplateDetail, TemplateParam, TemplateSummary } from "../types";
@@ -125,14 +128,14 @@ export default function TemplatesView() {
       <div className="card">
         <label>
           Name
-          <input value={name} placeholder="SDXL txt2img" onChange={(e) => setName(e.target.value)} />
+          <Input value={name} placeholder="SDXL txt2img" onChange={(e) => setName(e.target.value)} />
         </label>
         <ModelSelect value={importModelId} onChange={setImportModelId} />
         <label>
           Workflow JSON — paste ComfyUI's <strong>Save (API format)</strong> export
-          <textarea value={jsonText} onChange={(e) => setJsonText(e.target.value)} />
+          <Textarea value={jsonText} onChange={(e) => setJsonText(e.target.value)} />
         </label>
-        <button
+        <Button
           onClick={async () => {
             setMessage("");
             try {
@@ -148,7 +151,7 @@ export default function TemplatesView() {
           disabled={!jsonText.trim()}
         >
           Import template
-        </button>
+        </Button>
         {message && <p className="muted">{message}</p>}
       </div>
 
@@ -166,14 +169,14 @@ export default function TemplatesView() {
           {detail.candidates.length === 0 && <p className="muted">No text-encode nodes found.</p>}
           {detail.candidates.map((id) => (
             <label key={id}>
-              <input type="checkbox" checked={positive.includes(id)} onChange={() => toggle(positive, id, setPositive)} />{" "}
+              <Input type="checkbox" checked={positive.includes(id)} onChange={() => toggle(positive, id, setPositive)} />{" "}
               node {id} ({nodeClass(detail, id) || "?"})
             </label>
           ))}
           <h4>Negative prompt nodes</h4>
           {detail.candidates.map((id) => (
             <label key={id}>
-              <input type="checkbox" checked={negative.includes(id)} onChange={() => toggle(negative, id, setNegative)} />{" "}
+              <Input type="checkbox" checked={negative.includes(id)} onChange={() => toggle(negative, id, setNegative)} />{" "}
               node {id} ({nodeClass(detail, id) || "?"})
             </label>
           ))}
@@ -197,13 +200,13 @@ export default function TemplatesView() {
                   <td>{p.input}</td>
                   <td>{p.type}</td>
                   <td>
-                    <input
+                    <Input
                       value={String(p.default ?? "")}
                       onChange={(e) => setParams({ ...params, [key]: { ...p, default: e.target.value } })}
                     />
                   </td>
                   <td>
-                    <button
+                    <Button
                       onClick={() => {
                         const next = { ...params };
                         delete next[key];
@@ -211,7 +214,7 @@ export default function TemplatesView() {
                       }}
                     >
                       ✕
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -219,15 +222,15 @@ export default function TemplatesView() {
           </table>
           <p>
             Add an input as a parameter — e.g. expose a checkpoint list. Node{" "}
-            <input value={newNodeId} placeholder="node id" onChange={(e) => setNewNodeId(e.target.value)} />
-            input <input value={newInput} placeholder="input name" onChange={(e) => setNewInput(e.target.value)} />
-            value <input value={newValue} placeholder="default (optional)" onChange={(e) => setNewValue(e.target.value)} />
-            <button onClick={addParam} disabled={!newNodeId || !newInput}>
+            <Input value={newNodeId} placeholder="node id" onChange={(e) => setNewNodeId(e.target.value)} />
+            input <Input value={newInput} placeholder="input name" onChange={(e) => setNewInput(e.target.value)} />
+            value <Input value={newValue} placeholder="default (optional)" onChange={(e) => setNewValue(e.target.value)} />
+            <Button onClick={addParam} disabled={!newNodeId || !newInput}>
               Add
-            </button>
+            </Button>
           </p>
-          <button onClick={saveSlots}>Save workflow settings</button>
-          <button onClick={() => remove(detail.id)}>Delete template</button>
+          <Button variant="default" onClick={saveSlots}>Save workflow settings</Button>
+          <Button onClick={() => remove(detail.id)}>Delete template</Button>
         </div>
       )}
 
@@ -237,9 +240,9 @@ export default function TemplatesView() {
         <ul>
           {templates.map((t) => (
             <li key={t.id}>
-              <button onClick={() => open(t.id)}>
+              <Button onClick={() => open(t.id)}>
                 #{t.id} {t.name}
-              </button>{" "}
+              </Button>{" "}
               <span className="muted">
                 {t.inpaint_shaped ? "inpaint (v1: no)" : t.slot_map.image ? "img+text → img" : "text → img"}
               </span>

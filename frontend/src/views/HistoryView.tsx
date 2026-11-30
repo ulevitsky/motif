@@ -1,3 +1,4 @@
+import { Button } from "../components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { GenerationRecord, PairSummary, TemplateSummary } from "../types";
@@ -55,7 +56,7 @@ export default function HistoryView() {
   }
 
   return (
-    <div>
+    <div className="history-view">
       <h2>History</h2>
       <div className="card">
         <label>
@@ -94,14 +95,14 @@ export default function HistoryView() {
             ))}
           </select>
         </label>
-        <button onClick={load}>Refresh</button>
+        <Button onClick={load}>Refresh</Button>
         {message && <p className="err">{message}</p>}
       </div>
 
       {generations.length === 0 && <p className="muted">No generations match.</p>}
       <div className="gallery">
         {generations.map((g) => (
-          <div className="card" key={g.id} onClick={() => setSelected(g)} style={{ cursor: "pointer" }}>
+          <div className="card history-item" key={g.id} role="button" tabIndex={0} aria-label={`View generation ${g.id}`} onClick={() => setSelected(g)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(g); } }}>
             <p>
               <strong>#{g.id}</strong> {g.template_name ?? "(template deleted)"} —{" "}
               <span className={g.status === "done" ? "ok" : g.status === "error" || g.status === "lost" ? "err" : "muted"}>
@@ -140,7 +141,7 @@ export default function HistoryView() {
               <img key={img.id} src={img.url} alt="generated" />
             ))}
           </div>
-          <button onClick={() => rerun(selected.id)}>Re-run this generation</button>
+          <Button onClick={() => rerun(selected.id)}>Re-run this generation</Button>
         </div>
       )}
 
