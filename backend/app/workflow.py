@@ -4,6 +4,29 @@ from dataclasses import dataclass, field
 from typing import Any
 
 TEXT_CLASS = "CLIPTextEncode"
+# TextEncode* nodes (Qwen-style encoders) carry the text in prompt/negative_prompt
+# instead of CLIP's "text", so they count as text nodes too
+
+
+def _is_text_node(class_type: object) -> bool:
+    return class_type == TEXT_CLASS or (
+        isinstance(class_type, str) and class_type.startswith("TextEncode")
+    )
+
+
+def _text_input_name(node: dict, role: str) -> str | None:
+    # the input this node uses for the role's text; None when the node has no
+    # separate place for it — leaving it alone beats clobbering "prompt"
+    inputs = node.get("inputs") or {}
+    if "text" in inputs:
+        return "text"
+    if "negative_prompt" in inputs:
+        return "negative_prompt" if role == "negative" else "prompt"
+    if role == "positive" and "prompt" in inputs:
+        return "prompt"
+    return None
+
+
 IMAGE_CLASS = "LoadImage"
 MASK_CLASS = "LoadImageMask"
 SAMPLER_CLASSES = {"KSampler", "KSamplerAdvanced", "SamplerCustom", "SamplerCustomAdvanced"}
@@ -63,7 +86,7 @@ def scan(api_json: dict) -> ScanResult:
     params: dict[str, Param] = {}
     candidates = [
         node_id for node_id, node in api_json.items()
-        if node.get("class_type") == TEXT_CLASS
+        if _is_text_node(node.get("class_type"))
     ]
     for node_id, node in api_json.items():
         class_type = node.get("class_type")
@@ -76,7 +99,7 @@ def scan(api_json: dict) -> ScanResult:
             for link_key, bucket in (("positive", positive), ("negative", negative)):
                 link = inputs.get(link_key)
                 origin = link[0] if isinstance(link, list) and link else None
-                if origin in api_json and api_json[origin].get("class_type") == TEXT_CLASS:
+                if origin in api_json and _is_text_node(api_json[origin].get("class_type")):
                     if origin not in bucket:
                         bucket.append(origin)
             for name, ntype in AUTO_PARAMS.items():
@@ -101,10 +124,14 @@ def render(
     image_name: str | None = None,
 ) -> dict:
     wf = copy.deepcopy(api_json)
-    for node_id in slot_map.positive:
-        wf[node_id]["inputs"]["text"] = positive
-    for node_id in slot_map.negative:
-        wf[node_id]["inputs"]["text"] = negative
+    for role, node_ids, text in (
+        ("positive", slot_map.positive, positive),
+        ("negative", slot_map.negative, negative),
+    ):
+        for node_id in node_ids:
+            input_name = _text_input_name(wf[node_id], role)
+            if input_name is not None:
+                wf[node_id]["inputs"][input_name] = text
     if slot_map.image and image_name is not None:
         wf[slot_map.image]["inputs"]["image"] = image_name
     for name, value in params.items():

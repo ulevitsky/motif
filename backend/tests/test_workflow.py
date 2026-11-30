@@ -40,6 +40,25 @@ def inpaint():
     return w
 
 
+def qwen_txt2img():
+    # shaped like a real Qwen-Image 2.1 template: one encode node feeds both
+    # sampler sides, and its prompt input arrives as a link from a manager node
+    return {
+        "5": {"class_type": "TextEncodeQwenImage21",
+              "inputs": {"prompt": ["20", 0], "negative_prompt": " ", "resolution": 1024,
+                         "clip": ["3", 0]}},
+        "20": {"class_type": "PromptManagerText",
+               "inputs": {"text": "Cinematic demo prompt", "save_to_library": True}},
+        "3": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen.safetensors"}},
+        "9": {"class_type": "EmptyLatentImage", "inputs": {"width": 1344, "height": 768, "batch_size": 1}},
+        "14": {"class_type": "KSampler",
+               "inputs": {"seed": 0, "steps": 8, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple",
+                          "denoise": 1.0, "positive": ["5", 0], "negative": ["5", 1],
+                          "latent_image": ["9", 0]}},
+        "16": {"class_type": "SaveImage", "inputs": {"filename_prefix": "t", "images": ["15", 0]}},
+    }
+
+
 def orphans():
     return {
         "6": {"class_type": "CLIPTextEncode", "inputs": {"text": "orphan"}},
@@ -94,6 +113,36 @@ def test_scan_orphans_no_sampler_defaults():
 def test_scan_rejects_ui_format():
     with pytest.raises(ValueError, match="Save \\(API format\\)"):
         scan(UI_FORMAT)
+
+
+def test_scan_maps_qwen_encode_node_on_both_sampler_sides():
+    r = scan(qwen_txt2img())
+    assert r.slot_map.positive == ["5"]
+    assert r.slot_map.negative == ["5"]
+    assert "5" in r.candidates
+
+
+def test_render_injects_qwen_prompt_and_negative_prompt():
+    w = qwen_txt2img()
+    sm = scan(w).slot_map
+    out = render(w, sm, positive="MY POS", negative="MY NEG", params={})
+    assert out["5"]["inputs"]["prompt"] == "MY POS"
+    assert out["5"]["inputs"]["negative_prompt"] == "MY NEG"
+    assert out["20"]["inputs"]["text"] == "Cinematic demo prompt"  # manager node untouched
+    assert w["5"]["inputs"]["prompt"] == ["20", 0]  # source workflow not mutated
+
+
+def test_render_skips_negative_for_prompt_only_encode_node():
+    # TextEncodeQwenImageEdit has only "prompt": writing the negative text
+    # there would clobber the positive, so it must be left alone
+    w = qwen_txt2img()
+    w["23"] = {"class_type": "TextEncodeQwenImageEdit",
+               "inputs": {"prompt": "EDIT TEXT", "clip": ["3", 0]}}
+    w["14"]["inputs"]["negative"] = ["23", 0]
+    sm = scan(w).slot_map
+    out = render(w, sm, positive="P", negative="N", params={})
+    assert out["23"]["inputs"]["prompt"] == "EDIT TEXT"
+    assert out["5"]["inputs"]["prompt"] == "P"
 
 
 def test_render_injects_all_text_nodes_without_input_mutation():

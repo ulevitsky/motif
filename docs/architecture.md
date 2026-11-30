@@ -205,7 +205,7 @@ download each output via `GET /view` into `/data/images/<generation_id>/`, inser
 rows, mark `done` → on error, record ComfyUI's status/messages, mark `error`.
 
 **C — Template import.** Paste/upload API-format JSON → scan: all `CLIPTextEncode`
-nodes are text-slot candidates; nodes with `positive`/`negative` inputs (KSampler and
+and `TextEncode*` (Qwen-style) nodes are text-slot candidates; nodes with `positive`/`negative` inputs (KSampler and
 friends) are link-followed to pick defaults for which text node is which — text slots
 are *lists*, so hi-res-fix and two-sampler workflows get the pair in every text node;
 the first `LoadImage`-class node is the image slot (one at most in v1; a
