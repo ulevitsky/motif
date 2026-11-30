@@ -62,10 +62,10 @@ def test_expand_route_uses_llm_dependency(client):
     app = client.app
 
     class FakeLLM:
-        async def expand(self, idea: str):
+        async def expand(self, idea: str, guidance=None):
             return {"positive": f"pos-{idea}", "negative": "neg"}
 
-        async def refine(self, positive, negative, instruction):  # pragma: no cover
+        async def refine(self, positive, negative, instruction, guidance=None):  # pragma: no cover
             return {"positive": positive, "negative": negative}
 
     app.dependency_overrides[get_llm] = lambda: FakeLLM()
@@ -80,7 +80,7 @@ def test_expand_route_uses_llm_dependency(client):
 
 def test_expand_route_502_on_llm_error(client):
     class BrokenLLM:
-        async def expand(self, idea: str):
+        async def expand(self, idea: str, guidance=None):
             raise LLMError("model unreachable")
 
     client.app.dependency_overrides[get_llm] = lambda: BrokenLLM()

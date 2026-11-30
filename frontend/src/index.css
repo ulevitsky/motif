@@ -102,3 +102,15 @@ button {
   display: block;
   border-radius: 6px;
 }
+
+nav { flex-wrap: wrap; }
+select { display: block; max-width: 100%; padding: 0.4rem; font: inherit; }
+.enhancement-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.75rem; }
+.inline-choice { display: flex; align-items: center; gap: 0.4rem; }
+.inline-choice input { display: inline; width: auto; }
+.prompt-diff { white-space: pre-wrap; padding: 0.75rem; border: 1px solid #ddd; border-radius: 4px; }
+.prompt-diff ins { background: #d1f4dc; text-decoration: underline; }
+.prompt-diff del { background: #ffe0e0; }
+.system-prompt { min-height: 24rem; }
+
+.metadata-json { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 36rem; max-height: 24rem; overflow: auto; }

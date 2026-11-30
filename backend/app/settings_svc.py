@@ -1,4 +1,5 @@
 import os
+import copy
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -37,13 +38,19 @@ async def get_doc(session: AsyncSession) -> dict:
 
 
 async def save_settings(session: AsyncSession, patch: dict) -> dict:
-    doc = await get_doc(session)
+    doc = copy.deepcopy(await get_doc(session))
     if patch.get("comfyui_url") is not None:
         doc["comfyui_url"] = patch["comfyui_url"]
     llm = patch.get("llm") or {}
-    for key in ("base_url", "api_key", "model"):
+    for key in ("base_url", "api_key", "model", "name", "response_format", "supported_parameters", "token_parameter"):
         if llm.get(key) is not None:
             doc["llm"][key] = llm[key]
+    if patch.get("llm_providers") is not None:
+        providers = patch["llm_providers"]
+        for key, provider in providers.items():
+            if provider.get("api_key") is None:
+                provider["api_key"] = doc.get("llm_providers", {}).get(key, {}).get("api_key", "")
+        doc["llm_providers"] = providers
     row = await session.get(Setting, 1)
     if row is None:
         session.add(Setting(id=1, doc=doc))
@@ -56,7 +63,11 @@ async def save_settings(session: AsyncSession, patch: dict) -> dict:
 def masked(doc: dict) -> dict:
     return {
         "comfyui_url": doc["comfyui_url"],
+        "llm_providers": {key: {**{k: v for k, v in value.items() if k != "api_key"},
+                                "api_key_set": bool(value.get("api_key"))}
+                          for key, value in doc.get("llm_providers", {}).items()},
         "llm": {
+            **{key: doc["llm"][key] for key in ("name", "response_format", "supported_parameters", "token_parameter") if key in doc["llm"]},
             "base_url": doc["llm"]["base_url"],
             "model": doc["llm"]["model"],
             "api_key_set": doc["llm"]["api_key"] != "",

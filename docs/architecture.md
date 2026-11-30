@@ -276,3 +276,25 @@ backend's own polling of ComfyUI, and no extra transport to build.
 - Exact JSON-extraction fallback in the LLM adapter.
 - Alembic scaffolding mechanics; fixtures sourcing for tests.
 - Later, if wanted: websocket progress, LLM streaming, input-image cropping UX.
+
+## Enhancement profiles and review
+
+Enhancement uses the existing OpenAI-compatible `LLMClient` and settings document.
+`enhancement_profile_versions` stores immutable `(profile_id, version)` documents;
+`app/profiles/*.json` seeds built-ins without replacing edits. Profile import,
+export, duplication and optimistic version updates use `/api/enhancement/profiles`.
+The engine loads a profile's system prompt verbatim as the system message and sends
+prompts, locks and request configuration as user JSON. Provider capability settings
+control structured output and supported inference parameters. Output is parsed as
+strict JSON and validated against the common review schema. Validate/non-targeted
+outputs are restored from the input and missing locked fragments reject the result.
+
+`EnhancementPanel` is shared by the Pairs and Generate editors. `/enhancement/run`
+and `/enhancement/accept` do not persist or mutate prompt text. Accept rechecks the
+constraints after manual edits; the editor additionally blocks stale reviews.
+Named variants reuse PromptPair/PairVersion. `variant_enhancements` is optional
+provenance keyed to an existing PairVersion, containing the original input, result,
+profile snapshot, resolved provider/model/options, timestamp and accepted changes.
+No generation settings are changed by enhancement. Existing databases gain the two
+additive tables through the existing startup create-all path; Alembic also provides
+the same schema for migration-managed installations.

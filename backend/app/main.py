@@ -7,6 +7,11 @@ from fastapi.responses import FileResponse
 
 from app.db import data_dir, make_engine, make_session_maker
 from app.generations_svc import cancel_pollers, recover_pending
+from app.image_models import seed_models
+from app.routes.models_routes import router as models_router
+from app.enhancement_profiles import seed_profiles, router as profiles_router
+from app.enhancement_providers import router as providers_router
+from app.enhancement import router as enhancement_router
 from app.models import Base
 from app.routes.generations_routes import router as generations_router
 from app.routes.pairs_routes import router as pairs_router
@@ -23,6 +28,8 @@ def create_app() -> FastAPI:
             await conn.run_sync(Base.metadata.create_all)
         async with app.state.session_maker() as session:
             await get_doc(session)  # env-seeds settings on first boot only
+            await seed_models(session)
+            await seed_profiles(session)
         await recover_pending(app)
         try:
             yield
@@ -35,6 +42,10 @@ def create_app() -> FastAPI:
     app.state.session_maker = make_session_maker(app.state.engine)
     app.state.data_dir = data_dir()
     app.include_router(settings_router)
+    app.include_router(models_router)
+    app.include_router(profiles_router)
+    app.include_router(providers_router)
+    app.include_router(enhancement_router)
     app.include_router(pairs_router)
     app.include_router(templates_router)
     app.include_router(uploads_router)

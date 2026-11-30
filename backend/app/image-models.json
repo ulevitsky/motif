@@ -1,0 +1,9 @@
+[
+  {
+    "name": "Qwen Image 2.1",
+    "positive_instructions": "",
+    "negative_instructions": "",
+    "notes": "Use the Qwen-Image enhancement profile to enhance prompts. Select this model only when it matches the workflow checkpoint.",
+    "source_url": "https://github.com/QwenLM/Qwen-Image-2.1"
+  }
+]

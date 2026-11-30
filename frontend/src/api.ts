@@ -1,5 +1,7 @@
 import type {
   APIResult,
+  EnhancementProfile, EnhancementProvider, EnhanceInput, EnhancementReview, AcceptEnhancement, AcceptedEnhancement, EnhancementMetadata,
+  ImageModel,
   GenerationRecord,
   InputImage,
   LLMPair,
@@ -39,30 +41,46 @@ export interface GenerationInput {
 }
 
 export const api = {
+  listProfiles: () => req<EnhancementProfile[]>("/enhancement/profiles"),
+  profileVersions: (id: string) => req<EnhancementProfile[]>(`/enhancement/profiles/${id}/versions`),
+  importProfile: (profile: EnhancementProfile) => req<EnhancementProfile>("/enhancement/profiles/import", { method: "POST", body: JSON.stringify(profile) }),
+  saveProfile: (profile: EnhancementProfile) => req<EnhancementProfile>(`/enhancement/profiles/${profile.id}`, { method: "PUT", body: JSON.stringify(profile) }),
+  duplicateProfile: (id: string, version: number) => req<EnhancementProfile>(`/enhancement/profiles/${id}/duplicate?version=${version}`, { method: "POST" }),
+  exportProfile: (id: string, version: number) => req<EnhancementProfile>(`/enhancement/profiles/${id}/export?version=${version}`),
+  listProviders: () => req<EnhancementProvider[]>("/enhancement/providers"),
+  enhance: (input: EnhanceInput) => req<EnhancementReview>("/enhancement/run", { method: "POST", body: JSON.stringify(input) }),
+  acceptEnhancement: (input: AcceptEnhancement) => req<AcceptedEnhancement>("/enhancement/accept", { method: "POST", body: JSON.stringify(input) }),
   getSettings: () => req<Settings>("/settings"),
   saveSettings: (patch: {
     comfyui_url?: string;
-    llm?: Partial<{ base_url: string; api_key: string; model: string }>;
+    llm?: Partial<{ base_url: string; api_key: string; model: string; name: string; response_format: string; supported_parameters: string[]; token_parameter: string }>;
+    llm_providers?: Record<string, Omit<EnhancementProvider, "id"> & { api_key?: string }>;
   }) => req<Settings>("/settings", { method: "PUT", body: JSON.stringify(patch) }),
   testComfyUI: () => req<APIResult>("/settings/test-comfyui", { method: "POST" }),
   testLLM: () => req<APIResult>("/settings/test-llm", { method: "POST" }),
 
-  expand: (idea: string) => req<LLMPair>("/expand", { method: "POST", body: JSON.stringify({ idea }) }),
-  refine: (positive: string, negative: string, instruction: string) =>
-    req<LLMPair>("/refine", { method: "POST", body: JSON.stringify({ positive, negative, instruction }) }),
+  listModels: () => req<ImageModel[]>("/models"),
+  createModel: (data: Omit<ImageModel, "id">) => req<ImageModel>("/models", { method: "POST", body: JSON.stringify(data) }),
+  updateModel: (id: number, data: Omit<ImageModel, "id">) => req<ImageModel>(`/models/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+
+  expand: (idea: string, context: { model_id?: number | null; template_id?: number } = {}) => req<LLMPair>("/expand", { method: "POST", body: JSON.stringify({ idea, ...context }) }),
+  refine: (positive: string, negative: string, instruction: string, context: { model_id?: number | null; template_id?: number } = {}) =>
+    req<LLMPair>("/refine", { method: "POST", body: JSON.stringify({ positive, negative, instruction, ...context }) }),
 
   listPairs: () => req<PairSummary[]>("/pairs"),
-  createPair: (data: { title: string; positive: string; negative: string; origin?: string }) =>
+  createPair: (data: { title: string; positive: string; negative: string; origin?: string; enhancement_metadata?: EnhancementMetadata | null }) =>
     req<PairDetail>("/pairs", { method: "POST", body: JSON.stringify(data) }),
   getPair: (id: number) => req<PairDetail>(`/pairs/${id}`),
-  addVersion: (id: number, data: { positive: string; negative: string; note?: string; origin?: string }) =>
+  addVersion: (id: number, data: { positive: string; negative: string; note?: string; origin?: string; enhancement_metadata?: EnhancementMetadata | null }) =>
     req<PairDetail>(`/pairs/${id}/versions`, { method: "POST", body: JSON.stringify(data) }),
 
   listTemplates: () => req<TemplateSummary[]>("/templates"),
   getTemplate: (id: number) => req<TemplateDetail>(`/templates/${id}`),
-  importTemplate: (name: string, apiJson: string) =>
-    req<TemplateSummary>("/templates", { method: "POST", body: JSON.stringify({ name, api_json: JSON.parse(apiJson) }) }),
-  updateTemplate: (id: number, slot_map: SlotMap) =>
+  importTemplate: (name: string, apiJson: string, model_id: number | null = null) =>
+    req<TemplateSummary>("/templates", { method: "POST", body: JSON.stringify({ name, api_json: JSON.parse(apiJson), model_id }) }),
+  assignTemplateModel: (id: number, model_id: number | null) =>
+    req<TemplateSummary>(`/templates/${id}/model`, { method: "PUT", body: JSON.stringify({ model_id }) }),
+  updateTemplate: (id: number, slot_map: SlotMap & { model_id?: number | null }) =>
     req<TemplateSummary>(`/templates/${id}/slots`, { method: "PUT", body: JSON.stringify(slot_map) }),
   deleteTemplate: (id: number) => req<void>(`/templates/${id}`, { method: "DELETE" }),
   objectInfo: (cls: string) => req<Record<string, unknown>>(`/templates/object-info/${cls}`),

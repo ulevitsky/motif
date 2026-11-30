@@ -3,7 +3,7 @@ import dataclasses
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.comfy import ComfyClient
-from app.models import Template
+from app.models import ImageModel, Template, TemplateModel
 from app.workflow import Param, SlotMap, scan
 
 TYPE_MAP = {"INT": "int", "FLOAT": "float", "STRING": "str", "COMBO": "str"}
@@ -49,11 +49,15 @@ async def _validate(comfy: ComfyClient | None, api_json: dict, sm: SlotMap) -> b
     return True
 
 
-def detail(row: Template, with_api_json: bool = False) -> dict:
+async def detail(session: AsyncSession, row: Template, with_api_json: bool = False) -> dict:
+    assignment = await session.get(TemplateModel, row.id)
+    model = await session.get(ImageModel, assignment.model_id) if assignment else None
     result = scan(row.api_json)
     out = {
         "id": row.id,
         "name": row.name,
+        "model_id": assignment.model_id if assignment else None,
+        "model_name": model.name if model else None,
         "slot_map": row.slot_map,
         "candidates": result.candidates,
         "inpaint_shaped": row.inpaint_shaped,
@@ -64,7 +68,7 @@ def detail(row: Template, with_api_json: bool = False) -> dict:
     return out
 
 
-async def create(session: AsyncSession, comfy: ComfyClient | None, name: str, api_json: dict) -> dict:
+async def create(session: AsyncSession, comfy: ComfyClient | None, name: str, api_json: dict, model_id: int | None = None) -> dict:
     result = scan(api_json)
     sm = result.slot_map
     validated = await _validate(comfy, api_json, sm)
@@ -76,5 +80,8 @@ async def create(session: AsyncSession, comfy: ComfyClient | None, name: str, ap
         validated=validated,
     )
     session.add(row)
+    await session.flush()
+    if model_id is not None:
+        session.add(TemplateModel(template_id=row.id, model_id=model_id))
     await session.commit()
-    return detail(row)
+    return await detail(session, row)

@@ -79,15 +79,61 @@ class LLMClient:
             raise LLMError('LLM reply JSON lacks "positive"/"negative"')
         return {"positive": str(result["positive"]), "negative": str(result["negative"])}
 
-    async def expand(self, idea: str) -> dict:
-        return await self._chat(EXPAND_SYSTEM, idea)
+    async def complete_json(self, system: str, user: dict, *, parameters: dict,
+                            response_format: str, schema: dict) -> dict:
+        """Provider-neutral JSON completion using the existing configured endpoint."""
+        if not self.base_url or not self.model:
+            raise LLMError("Configure an LLM base URL and model in Settings")
+        payload = {"model": self.model, "messages": [
+            {"role": "system", "content": system},
+            {"role": "user", "content": json.dumps(user, ensure_ascii=False)},
+        ], **parameters}
+        if response_format == "json_schema":
+            payload["response_format"] = {"type": "json_schema", "json_schema": {
+                "name": "prompt_enhancement", "strict": True, "schema": schema}}
+        elif response_format == "json_object":
+            payload["response_format"] = {"type": "json_object"}
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        try:
+            response = await self._client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
+            if response.status_code >= 400:
+                raise LLMError(f"LLM provider returned HTTP {response.status_code}; original prompts are unchanged")
+            choice = response.json()["choices"][0]
+            message = choice["message"]
+            if message.get("refusal") or choice.get("finish_reason") == "content_filter":
+                raise LLMError("The LLM refused this request; original prompts are unchanged")
+            if choice.get("finish_reason") not in (None, "stop"):
+                raise LLMError("The LLM response was truncated or incomplete; try a larger output limit")
+            content = message["content"]
+            if not isinstance(content, str):
+                raise LLMError("The LLM returned no textual JSON result")
+            result = json.loads(content)
+            if not isinstance(result, dict):
+                raise LLMError("The LLM result must be a JSON object")
+            return result
+        except httpx.TimeoutException as exc:
+            raise LLMError("The LLM request timed out; original prompts are unchanged") from exc
+        except httpx.HTTPError as exc:
+            raise LLMError("The LLM provider is unreachable; original prompts are unchanged") from exc
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            raise LLMError("The LLM returned malformed or incomplete JSON; original prompts are unchanged") from exc
 
-    async def refine(self, positive: str, negative: str, instruction: str) -> dict:
+    @staticmethod
+    def _system(base: str, guidance: dict | None) -> str:
+        if guidance is None:
+            return base
+        return (base + "\nTarget image model guidance (format the prompts accordingly; "
+                "keep the required JSON response):\n" + json.dumps(guidance, ensure_ascii=False))
+
+    async def expand(self, idea: str, guidance: dict | None = None) -> dict:
+        return await self._chat(self._system(EXPAND_SYSTEM, guidance), idea)
+
+    async def refine(self, positive: str, negative: str, instruction: str, guidance: dict | None = None) -> dict:
         user = (
             f"Current pair:\nPOSITIVE: {positive}\nNEGATIVE: {negative}\n\n"
             f"Instruction: {instruction}"
         )
-        return await self._chat(REFINE_SYSTEM, user)
+        return await self._chat(self._system(REFINE_SYSTEM, guidance), user)
 
     async def check_reachable(self) -> None:
         if not self.base_url:
