@@ -96,6 +96,12 @@ def test_test_comfyui_route():
     body = r.json()
     assert body["ok"] is True
 
+    # on-screen values: an explicit URL beats the saved/DI one
+    with _client_with(lambda: make_client()) as c:
+        body = c.post("/api/settings/test-comfyui", json={"comfyui_url": "http://127.0.0.1:1"}).json()
+    assert body["ok"] is False
+    assert body["detail"]
+
     def broken():
         return ComfyClient("http://comfy:1", transport=httpx.MockTransport(lambda req: httpx.Response(500)))
 
@@ -105,3 +111,17 @@ def test_test_comfyui_route():
     body = r.json()
     assert body["ok"] is False
     assert body["detail"]
+
+
+def _raise_timeout(req):
+    raise httpx.ConnectTimeout("")  # httpx connect errors often stringify empty
+
+
+def test_test_comfyui_connect_timeout_detail_is_not_empty():
+    def broken():
+        return ComfyClient("http://comfy:1", transport=httpx.MockTransport(_raise_timeout))
+
+    with _client_with(broken) as c:
+        body = c.post("/api/settings/test-comfyui").json()
+    assert body["ok"] is False
+    assert body["detail"] == "ConnectTimeout"

@@ -41,19 +41,39 @@ async def update_settings(body: SettingsIn, session: AsyncSession = Depends(get_
     return masked(await save_settings(session, body.model_dump()))
 
 
+class ComfyTestIn(BaseModel):
+    comfyui_url: str | None = None
+
+
 @router.post("/test-comfyui")
-async def test_comfyui(comfy: ComfyClient = Depends(get_comfy)):
+async def test_comfyui(comfy: ComfyClient = Depends(get_comfy), body: ComfyTestIn | None = None):
     try:
-        await comfy.get_object_info()
+        client = comfy
+        if body and body.comfyui_url is not None:
+            client = ComfyClient(body.comfyui_url)  # on-screen URL wins over saved
+        await client.get_object_info()
         return {"ok": True, "detail": "ComfyUI reachable"}
     except Exception as e:  # noqa: BLE001 - the point is a readable verdict
-        return {"ok": False, "detail": str(e)}
+        return {"ok": False, "detail": _verdict_detail(e)}
+
+
+def _verdict_detail(e: Exception) -> str:
+    msg = str(e)
+    return f"{type(e).__name__}: {msg}" if msg else type(e).__name__
 
 
 @router.post("/test-llm")
-async def test_llm(llm: LLMClient = Depends(get_llm)):
+async def test_llm(llm: LLMClient = Depends(get_llm), body: LLMIn | None = None, session: AsyncSession = Depends(get_session)):
     try:
+        if body and (body.base_url is not None or body.model is not None):
+            saved = (await get_doc(session)).get("llm") or {}
+            # on-screen values win; blank api key means "keep saved", like save()
+            llm = LLMClient(
+                body.base_url if body.base_url is not None else saved.get("base_url", ""),
+                body.api_key or saved.get("api_key", ""),
+                body.model if body.model is not None else saved.get("model", ""),
+            )
         await llm.check_reachable()
         return {"ok": True, "detail": "LLM endpoint reachable"}
     except Exception as e:  # noqa: BLE001 - the point is a readable verdict
-        return {"ok": False, "detail": str(e)}
+        return {"ok": False, "detail": _verdict_detail(e)}
