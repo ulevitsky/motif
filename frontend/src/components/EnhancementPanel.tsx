@@ -152,6 +152,10 @@ export default function EnhancementPanel({ positive, negative, templateId, image
     {review && <div aria-label="Enhancement review">
       <h3>Review · {review.profile.display_name} v{review.profile.version} · {review.request.mode}</h3>
       <p className="muted">{review.provider.name} / {review.provider.model} · {review.timestamp}</p>
+      {review.llm_request && <details aria-label="Request sent to the model">
+        <summary>Request sent to the model (JSON)</summary>
+        <pre className="prompt-diff">{JSON.stringify(review.llm_request, null, 2)}</pre>
+      </details>}
       {stale && <p className="err">The editor changed after this request. Run Enhance again before accepting. You can still save this review as a separate variant.</p>}
       {(!locksValid.positive || !locksValid.negative) && <p className="err">An edited result changed a locked fragment. Restore it before accepting or saving.</p>}
       {(["positive", "negative"] as const).map(side => <div key={side}>

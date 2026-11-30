@@ -76,6 +76,7 @@ class EnhancementReview(BaseModel):
     provider: dict
     inference_parameters: dict
     input_payload: dict
+    llm_request: dict | None = None
     timestamp: str
 
 
@@ -145,7 +146,8 @@ async def enhance(body: EnhanceInput, session: AsyncSession = Depends(get_sessio
                              provider={"id": body.provider_id, "name": provider.name, "base_url": provider.base_url,
                                        "model": requested_model, "response_format": provider.response_format,
                                        "wire_parameters": wire_parameters},
-                             inference_parameters=parameters, input_payload=payload, timestamp=datetime.now(timezone.utc).isoformat())
+                             inference_parameters=parameters, input_payload=payload, llm_request=llm.last_request,
+                             timestamp=datetime.now(timezone.utc).isoformat())
 
 
 @router.post("/accept")

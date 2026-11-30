@@ -50,6 +50,7 @@ class LLMClient:
         self.base_url = (base_url or "").rstrip("/")
         self.api_key = api_key or ""
         self.model = model or ""
+        self.last_request: dict | None = None
         self._client = httpx.AsyncClient(transport=transport, timeout=120)
 
     async def _chat(self, system: str, user: str) -> dict:
@@ -94,6 +95,7 @@ class LLMClient:
         elif response_format == "json_object":
             payload["response_format"] = {"type": "json_object"}
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        self.last_request = payload
         try:
             response = await self._client.post(f"{self.base_url}/chat/completions", json=payload, headers=headers)
             if response.status_code >= 400:

@@ -181,6 +181,7 @@ export interface EnhancementReview {
   provider: { id: string; name: string; model: string; base_url: string };
   inference_parameters: InferenceParameters;
   input_payload: Record<string, unknown>;
+  llm_request?: Record<string, unknown> | null;
   timestamp: string;
 }
 export type EnhancementMetadata = Record<string, unknown>;
