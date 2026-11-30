@@ -30,3 +30,19 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+
+## UI components
+
+The frontend uses locally owned shadcn/ui components in `src/components/ui`,
+Tailwind CSS v4, Radix Slot, Lucide icons, and Sonner notifications.
+`components.json` configures the registry and the `@/` alias resolves to `src/`.
+Theme tokens and responsive layouts live in `src/index.css`.
+
+All API calls pass through `src/api.ts`. The shared request tracker in
+`src/lib/activity.ts` drives the header activity indicator and loading, success,
+and error toasts. Connection tests inspect the response's `ok` flag. Generation
+polling uses a persistent job status card, avoiding a flashing global indicator.
+Buttons await asynchronous click handlers, show a spinner, and block repeat clicks
+until completion. Return or await the request in new action handlers to keep this
+behavior.

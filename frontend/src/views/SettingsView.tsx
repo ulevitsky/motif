@@ -1,3 +1,5 @@
+import { Input } from "../components/ui/input";
+import { Button } from "../components/ui/button";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { APIResult, Settings } from "../types";
@@ -20,7 +22,7 @@ export default function SettingsView() {
       setComfyUrl(s.comfyui_url);
       setBaseUrl(s.llm.base_url);
       setModel(s.llm.model);
-    });
+    }).catch(e => setMessage(String(e)));
   }, []);
 
   async function save() {
@@ -51,38 +53,38 @@ export default function SettingsView() {
   }
 
   return (
-    <div>
+    <div className="settings-view">
       <h2>Settings</h2>
       <fieldset>
         <legend>ComfyUI</legend>
         <label>
           URL
-          <input value={comfyUrl} placeholder="http://127.0.0.1:8188" onChange={(e) => setComfyUrl(e.target.value)} />
+          <Input value={comfyUrl} placeholder="http://127.0.0.1:8188" onChange={(e) => setComfyUrl(e.target.value)} />
         </label>
-        <button onClick={() => runTest("comfy")}>Test ComfyUI</button>
+        <Button onClick={() => runTest("comfy")}>Test ComfyUI</Button>
         {tests.comfy && <p className={tests.comfy.ok ? "ok" : "err"}>{tests.comfy.detail}</p>}
       </fieldset>
       <fieldset>
         <legend>LLM (OpenAI-compatible)</legend>
         <label>
           Base URL (includes /v1)
-          <input value={baseUrl} placeholder="http://127.0.0.1:11434/v1" onChange={(e) => setBaseUrl(e.target.value)} />
+          <Input value={baseUrl} placeholder="http://127.0.0.1:11434/v1" onChange={(e) => setBaseUrl(e.target.value)} />
         </label>
         <label>
           Model
-          <input value={model} onChange={(e) => setModel(e.target.value)} />
+          <Input value={model} onChange={(e) => setModel(e.target.value)} />
         </label>
         <label>
           API key {settings?.llm.api_key_set && <span className="muted">(one is saved — leave blank to keep it)</span>}
-          <input value={apiKey} type="password" placeholder={settings?.llm.api_key_set ? "********" : "optional"} onChange={(e) => setApiKey(e.target.value)} />
+          <Input value={apiKey} type="password" placeholder={settings?.llm.api_key_set ? "********" : "optional"} onChange={(e) => setApiKey(e.target.value)} />
         </label>
-        <button onClick={() => runTest("llm")}>Test LLM</button>
+        <Button onClick={() => runTest("llm")}>Test LLM</Button>
         {tests.llm && <p className={tests.llm.ok ? "ok" : "err"}>{tests.llm.detail}</p>}
       </fieldset>
       <ProviderSettings />
-      <button onClick={save} disabled={busy}>
+      <Button variant="default" onClick={save} disabled={busy}>
         {busy ? "Saving…" : "Save settings"}
-      </button>
+      </Button>
       {message && <p className="muted">{message}</p>}
     </div>
   );

@@ -1,3 +1,6 @@
+import { Textarea } from "../components/ui/textarea";
+import { Input } from "../components/ui/input";
+import { Button } from "../components/ui/button";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { ImageModel } from "../types";
@@ -30,30 +33,30 @@ export default function ModelsView() {
     <p>Choose a model in a workflow to tailor LLM prompt enhancement. Add your specific checkpoint or edit a starter profile here.</p>
     <div className="card">
       <h3>Model profiles</h3>
-      {models.map(model => <button key={model.id} disabled={busy} onClick={() => {
+      {models.map(model => <Button key={model.id} disabled={busy} onClick={() => {
         setId(model.id); setDraft(model); setMessage("");
-      }}>{model.name}</button>)}
-      <button disabled={busy} onClick={() => { setId(null); setDraft(empty); setMessage(""); }}>Add model</button>
+      }}>{model.name}</Button>)}
+      <Button disabled={busy} onClick={() => { setId(null); setDraft(empty); setMessage(""); }}>Add model</Button>
     </div>
     <div className="card">
       <h3>{id === null ? "Add model" : "Edit model guidance"}</h3>
       <label>Model / checkpoint name
-        <input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. my SDXL checkpoint" />
+        <Input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. my SDXL checkpoint" />
       </label>
       <label>Positive prompt instructions for the LLM
-        <textarea value={draft.positive_instructions} onChange={e => setDraft({ ...draft, positive_instructions: e.target.value })} />
+        <Textarea value={draft.positive_instructions} onChange={e => setDraft({ ...draft, positive_instructions: e.target.value })} />
       </label>
       <label>Negative prompt instructions for the LLM
-        <textarea value={draft.negative_instructions} onChange={e => setDraft({ ...draft, negative_instructions: e.target.value })} />
+        <Textarea value={draft.negative_instructions} onChange={e => setDraft({ ...draft, negative_instructions: e.target.value })} />
       </label>
       <label>Notes
-        <textarea value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} />
+        <Textarea value={draft.notes} onChange={e => setDraft({ ...draft, notes: e.target.value })} />
       </label>
       <label>Reference URL
-        <input value={draft.source_url} onChange={e => setDraft({ ...draft, source_url: e.target.value })} />
+        <Input value={draft.source_url} onChange={e => setDraft({ ...draft, source_url: e.target.value })} />
       </label>
       <p className="muted">Guidance controls prompt wording. Select the matching checkpoint in your ComfyUI workflow.</p>
-      <button onClick={save} disabled={busy || !draft.name.trim()}>{busy ? "Saving…" : "Save model"}</button>
+      <Button variant="default" onClick={save} disabled={busy || !draft.name.trim()}>{busy ? "Saving…" : "Save model"}</Button>
       {message && <p role="status">{message}</p>}
     </div>
   </div>;

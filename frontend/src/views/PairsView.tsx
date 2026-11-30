@@ -1,3 +1,6 @@
+import { Textarea } from "../components/ui/textarea";
+import { Input } from "../components/ui/input";
+import { Button } from "../components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import type { PairDetail, PairSummary, EnhancementMetadata } from "../types";
@@ -27,8 +30,8 @@ export default function PairsView() {
     loadPairs().catch((e) => setMessage(String(e)));
   }, [loadPairs]);
 
-  function openPair(id: number) {
-    api
+  async function openPair(id: number) {
+    return api
       .getPair(id)
       .then((p) => {
         setSelected(p);
@@ -61,7 +64,7 @@ export default function PairsView() {
     setMessage("");
     try {
       await api.addVersion(selected.id, { positive, negative, note, origin, enhancement_metadata: enhancementMetadata });
-      openPair(selected.id);
+      await openPair(selected.id);
       await loadPairs();
       setMessage("Saved as new version");
     } catch (e) {
@@ -76,17 +79,17 @@ export default function PairsView() {
         <ModelSelect value={modelId} onChange={setModelId} />
         <label>
           Positive prompt
-          <textarea value={positive} onChange={(e) => setPositive(e.target.value)} />
+          <Textarea value={positive} onChange={(e) => setPositive(e.target.value)} />
         </label>
         <label>
           Negative prompt
-          <textarea value={negative} onChange={(e) => setNegative(e.target.value)} />
+          <Textarea value={negative} onChange={(e) => setNegative(e.target.value)} />
         </label>
         <EnhancementPanel positive={positive} negative={negative} imageModelId={modelId} onSaved={() => { loadPairs().catch(e => setMessage(String(e))); }}
           onApply={(p, n, metadata) => { setPositive(p); setNegative(n); setEnhancementMetadata(metadata); setOrigin("llm_enhance"); }} />
         <label>
           Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} />
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} />
         </label>
         <label>
           Origin
@@ -99,12 +102,12 @@ export default function PairsView() {
         </label>
         <label>
           Version note
-          <input value={note} onChange={(e) => setNote(e.target.value)} />
+          <Input value={note} onChange={(e) => setNote(e.target.value)} />
         </label>
-        <button onClick={saveToLibrary}>Save to library</button>
-        <button onClick={saveNewVersion} disabled={!selected}>
+        <Button variant="default" onClick={saveToLibrary} disabled={!title.trim() || !positive.trim()}>Save to library</Button>
+        <Button variant="default" onClick={saveNewVersion} disabled={!selected || !positive.trim()}>
           Save as new version
-        </button>
+        </Button>
         {message && <p className="muted">{message}</p>}
       </div>
 
@@ -136,7 +139,7 @@ export default function PairsView() {
                   </details>}</td>
                   <td>{v.positive.length > 60 ? v.positive.slice(0, 60) + "…" : v.positive}</td>
                   <td>
-                    <button
+                    <Button
                       onClick={() => {
                         setPositive(v.positive);
                         setNegative(v.negative);
@@ -145,7 +148,7 @@ export default function PairsView() {
                       }}
                     >
                       Load
-                    </button>
+                    </Button>
                   </td>
                 </tr>
               ))}
@@ -161,9 +164,9 @@ export default function PairsView() {
         <ul>
           {pairs.map((p) => (
             <li key={p.id}>
-              <button onClick={() => openPair(p.id)}>
+              <Button onClick={() => openPair(p.id)}>
                 #{p.id} {p.title}
-              </button>{" "}
+              </Button>{" "}
               <span className="muted">v{p.current.version_no}</span>
             </li>
           ))}

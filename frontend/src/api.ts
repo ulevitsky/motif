@@ -1,3 +1,4 @@
+import { trackRequest } from "./lib/activity";
 import type {
   APIResult,
   EnhancementProfile, EnhancementProvider, EnhanceInput, EnhancementReview, AcceptEnhancement, AcceptedEnhancement, EnhancementMetadata,
@@ -16,19 +17,24 @@ import type {
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
   const headers: Record<string, string> = {};
   if (init?.body && typeof init.body === "string") headers["Content-Type"] = "application/json";
-  const r = await fetch(`/api${path}`, { ...init, headers });
-  if (!r.ok) {
-    let detail = r.statusText;
-    try {
-      const j = await r.json();
-      if (j.detail) detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail);
-    } catch {
-      /* keep statusText */
+  const finish = trackRequest(path, init?.method ?? "GET");
+  try {
+    const r = await fetch(`/api${path}`, { ...init, headers });
+    if (!r.ok) {
+      let detail = r.statusText || `Request failed (${r.status})`;
+      try {
+        const j = await r.json();
+        if (j.detail) detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail);
+      } catch { /* keep statusText */ }
+      throw new Error(detail);
     }
-    throw new Error(detail);
+    const result = r.status === 204 ? undefined : await r.json();
+    finish(undefined, result);
+    return result as T;
+  } catch (error) {
+    finish(error instanceof Error ? error.message : String(error));
+    throw error;
   }
-  if (r.status === 204) return undefined as T;
-  return r.json() as Promise<T>;
 }
 
 export interface GenerationInput {
