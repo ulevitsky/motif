@@ -56,6 +56,8 @@ def test_list_pairs_exposes_version_row_ids(client):
     detail = client.get(f"/api/pairs/{p1}").json()
     assert detail["current"]["version_id"] == a["current"]["version_id"]
     assert detail["versions"][1]["version_no"] == detail["current"]["version_no"] == 2
+    # every version carries its own row id so the UI can link generations to it
+    assert detail["versions"][0]["version_id"] != detail["versions"][1]["version_id"]
 
 
 def test_expand_route_uses_llm_dependency(client):
