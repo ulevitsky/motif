@@ -8,6 +8,7 @@ async def version_out(session: AsyncSession, v: PairVersion) -> dict:
     metadata = await session.get(VariantEnhancement, v.id)
     return {
         "enhancement_metadata": metadata.metadata_json if metadata else None,
+        "version_id": v.id,
         "version_no": v.version_no,
         "positive": v.positive,
         "negative": v.negative,

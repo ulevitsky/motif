@@ -1,21 +1,19 @@
 import { useSyncExternalStore } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Aperture, ArrowUpRight, BookOpen, Box, ChevronRight, History, Layers3, LoaderCircle, MessageCircle, Settings2, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
+import { Aperture, ArrowUpRight, Box, ChevronRight, History, Layers3, LoaderCircle, MessageCircle, Settings2, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
 import { Toaster } from "sonner";
 import { activity } from "./lib/activity";
 import ChatView from "./views/ChatView";
 import GenerateView from "./views/GenerateView";
 import HistoryView from "./views/HistoryView";
-import PairsView from "./views/PairsView";
 import SettingsView from "./views/SettingsView";
 import TemplatesView from "./views/TemplatesView";
 import ModelsView from "./views/ModelsView";
 import ProfilesView from "./views/ProfilesView";
 
 const TABS = [
-  { to: "/generate", label: "Generate", icon: Sparkles, description: "Turn your imagination into something visual." },
+  { to: "/generate", label: "Generate", icon: Sparkles, description: "Draft, enhance, save, and generate — your prompt studio in one place." },
   { to: "/chat", label: "Chat", icon: MessageCircle, description: "A plain conversation with the model you connected in Settings." },
-  { to: "/pairs", label: "Prompt library", icon: BookOpen, description: "Good ideas deserve a place to grow. Save, refine, and reuse your prompts." },
   { to: "/templates", label: "Workflows", icon: Workflow, description: "Connect your ComfyUI workflows and make them your own." },
   { to: "/models", label: "Image models", icon: Box, description: "Give every model the guidance it needs to create its best work." },
   { to: "/profiles", label: "Enhancement profiles", icon: SlidersHorizontal, description: "Shape how AI transforms your ideas into detailed prompts." },
@@ -33,7 +31,7 @@ export default function App() {
         <NavLink to="/generate" className="brand"><span className="brand-mark"><Aperture size={26} /></span><span>motif<span className="brand-dot">.</span></span></NavLink>
         <div className="workspace-label">PERSONAL WORKSPACE</div>
         <nav aria-label="Main navigation">
-          {TABS.map(({ to, label, icon: Icon }, index) => <NavLink key={to} to={to} className={({ isActive }) => `${isActive ? "active" : ""} ${index === 6 ? "settings-link" : ""}`}>
+          {TABS.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} className={({ isActive }) => `${isActive ? "active" : ""} ${to === "/settings" ? "settings-link" : ""}`}>
             <Icon size={18} /><span>{label}</span>{to === pathname && <span className="nav-dot" />}
           </NavLink>)}
         </nav>
@@ -47,7 +45,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Navigate to="/generate" replace />} />
             <Route path="/generate" element={<GenerateView />} />
-            <Route path="/pairs" element={<PairsView />} />
+            <Route path="/pairs" element={<Navigate to="/generate" replace />} />
             <Route path="/templates" element={<TemplatesView />} />
             <Route path="/profiles" element={<ProfilesView />} />
             <Route path="/models" element={<ModelsView />} />

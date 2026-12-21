@@ -26,6 +26,7 @@ export interface LLMPair {
 
 export interface PairVersion {
   enhancement_metadata?: EnhancementMetadata | null;
+  version_id: number;
   version_no: number;
   positive: string;
   negative: string;

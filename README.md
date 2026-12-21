@@ -35,7 +35,8 @@ recent 200 messages.
 
 ## Prompt enhancement
 
-Use **Enhance prompts** in the Pairs or Generate editor to select an enhancement
+Use **Enhance prompts** in the Generate editor (the old Pairs library is merged in
+there, with saved-prompt versions and their notes) to select an enhancement
 profile, configured LLM provider and model, mode (Refine, Expand, Creative or
 Validate), and target (positive, negative or both). Enter rough ideas directly in
 the positive prompt. Optional instructions, output language, exact locked fragments
@@ -71,7 +72,7 @@ Provider errors, refusals, timeouts, truncation, malformed JSON, and invalid loc
 content leave editor prompts untouched. Saved variants and accepted versions retain
 original/result prompts, exact profile/version snapshot, provider/model, mode,
 instructions, locks, effective inference settings, timestamp, and acceptance choices.
-Inspect this metadata in the Pairs version history.
+Inspect this metadata in the Generate version history.
 
 ```bash
 cd backend
