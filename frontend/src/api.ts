@@ -88,8 +88,9 @@ export const api = {
     llm?: Partial<{ base_url: string; api_key: string; model: string; name: string; response_format: string; supported_parameters: string[]; token_parameter: string }>;
     llm_providers?: Record<string, Omit<EnhancementProvider, "id"> & { api_key?: string }>;
   }) => req<Settings>("/settings", { method: "PUT", body: JSON.stringify(patch) }),
-  testComfyUI: () => req<APIResult>("/settings/test-comfyui", { method: "POST" }),
-  testLLM: () => req<APIResult>("/settings/test-llm", { method: "POST" }),
+  testComfyUI: (comfyui_url: string) => req<APIResult>("/settings/test-comfyui", { method: "POST", body: JSON.stringify({ comfyui_url }) }),
+  testLLM: (fields: { base_url: string; model: string; api_key?: string }) =>
+    req<APIResult>("/settings/test-llm", { method: "POST", body: JSON.stringify(fields) }),
 
   listModels: () => req<ImageModel[]>("/models"),
   createModel: (data: Omit<ImageModel, "id">) => req<ImageModel>("/models", { method: "POST", body: JSON.stringify(data) }),

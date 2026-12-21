@@ -99,6 +99,10 @@ def test_test_llm_route(client):
     )
     client.app.dependency_overrides[get_llm] = lambda: ok_client
     assert client.post("/api/settings/test-llm").json()["ok"] is True
+    # on-screen values: an explicit base_url beats the saved/DI one
+    screen = client.post("/api/settings/test-llm", json={"base_url": "http://127.0.0.1:1", "model": "m"}).json()
+    assert screen["ok"] is False
+    assert screen["detail"]
     del client.app.dependency_overrides[get_llm]
 
     def refuse(req: httpx.Request) -> httpx.Response:

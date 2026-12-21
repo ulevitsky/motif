@@ -1,6 +1,8 @@
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
 import { useEffect, useState } from "react";
+import { useBlocker, useBeforeUnload } from "react-router-dom";
+import { toast } from "sonner";
 import { api } from "../api";
 import type { APIResult, Settings } from "../types";
 
@@ -25,6 +27,36 @@ export default function SettingsView() {
     }).catch(e => setMessage(String(e)));
   }, []);
 
+  const dirty =
+    !!settings &&
+    (comfyUrl !== settings.comfyui_url ||
+      baseUrl !== settings.llm.base_url ||
+      model !== settings.llm.model ||
+      apiKey !== "");
+
+  useBeforeUnload((e) => {
+    if (dirty) { e.preventDefault(); e.returnValue = ""; }
+  });
+
+  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
+  useEffect(() => {
+    if (blocker.state !== "blocked") return;
+    toast("Unsaved settings changes", {
+      id: "settings-unsaved",
+      description: "Leaving now discards your settings edits.",
+      action: {
+        label: "Leave anyway",
+        onClick: () => {
+          toast.dismiss("settings-unsaved");
+          blocker.proceed?.();
+        },
+      },
+      duration: 8000,
+      onDismiss: () => blocker.reset?.(), // closing the toast = stay and keep edits
+      onAutoClose: () => blocker.reset?.(),
+    });
+  }, [blocker.state, blocker.location?.pathname, dirty]);
+
   async function save() {
     setBusy(true);
     setMessage("");
@@ -45,7 +77,10 @@ export default function SettingsView() {
 
   async function runTest(which: "comfy" | "llm") {
     try {
-      const result = which === "comfy" ? await api.testComfyUI() : await api.testLLM();
+      // test exactly what's on screen, not what's saved
+      const result = which === "comfy"
+        ? await api.testComfyUI(comfyUrl)
+        : await api.testLLM({ base_url: baseUrl, model, ...(apiKey && { api_key: apiKey }) });
       setTests((t) => ({ ...t, [which]: result }));
     } catch (e) {
       setTests((t) => ({ ...t, [which]: { ok: false, detail: String(e) } }));
