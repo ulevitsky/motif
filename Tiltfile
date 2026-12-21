@@ -1,5 +1,4 @@
-# One command: tilt up → app at http://localhost:8111
-# (full image build: backend + frontend; no hot reload)
-set_env('MOTIF_BIND', '0.0.0.0')
-set_env('MOTIF_PORT', '8111')
+# One command: tilt up → app on http://localhost:8111
+# (port/bind come from the gitignored .env: MOTIF_PORT/MOTIF_BIND.
+# Full image build: backend + frontend; no hot reload.)
 docker_compose('docker-compose.yml')
