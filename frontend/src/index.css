@@ -196,3 +196,15 @@ summary { color: #8c76a8; font-size: 12px; }
 .history-item { cursor: pointer; transition: border-color .2s, box-shadow .2s; }
 .history-item:hover, .history-item:focus-visible { border-color: #b6a1d3; box-shadow: 0 4px 16px #7e65a514; outline: none; }
 @media (max-width: 900px) { .settings-view { grid-template-columns: 1fr; } }
+.chat-card { overflow: hidden; box-shadow: 0 2px 3px #29283202; }
+.chat-card > .err { margin: 10px 22px; }
+.chat-thread { display: grid; gap: 13px; padding: 20px 22px; }
+.chat-message { justify-self: start; max-width: min(100%, 72ch); padding: 9px 13px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-message.user { justify-self: end; background: #ece6f7; color: #4f3f78; border-radius: 10px 10px 3px 10px; }
+.chat-message.assistant { justify-self: start; max-width: 100%; background: #fdfcfe; border: 1px solid var(--border); color: #454352; border-radius: 10px 10px 10px 3px; }
+.chat-who { display: block; font-size: 10px; margin-bottom: 1px; color: #a297ae; }
+.chat-message.user .chat-who { color: #8a76b5; }
+.chat-thinking { display: flex; align-items: center; gap: 7px; }
+.chat-composer { display: flex; align-items: flex-end; gap: 11px; border-top: 1px solid #efedf2; background: #fdfcfe; padding: 14px 18px; }
+.chat-composer .ui-textarea { flex: 1; min-height: 42px; max-height: 30vh; field-sizing: content; resize: none; }
+.chat-composer .ui-button { margin: 0; padding: 0 17px; }

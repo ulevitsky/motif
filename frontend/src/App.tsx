@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Aperture, ArrowUpRight, BookOpen, Box, ChevronRight, History, Layers3, LoaderCircle, Settings2, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
+import { Aperture, ArrowUpRight, BookOpen, Box, ChevronRight, History, Layers3, LoaderCircle, MessageCircle, Settings2, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
 import { Toaster } from "sonner";
 import { activity } from "./lib/activity";
+import ChatView from "./views/ChatView";
 import GenerateView from "./views/GenerateView";
 import HistoryView from "./views/HistoryView";
 import PairsView from "./views/PairsView";
@@ -13,6 +14,7 @@ import ProfilesView from "./views/ProfilesView";
 
 const TABS = [
   { to: "/generate", label: "Generate", icon: Sparkles, description: "Turn your imagination into something visual." },
+  { to: "/chat", label: "Chat", icon: MessageCircle, description: "A plain conversation with the model you connected in Settings." },
   { to: "/pairs", label: "Prompt library", icon: BookOpen, description: "Good ideas deserve a place to grow. Save, refine, and reuse your prompts." },
   { to: "/templates", label: "Workflows", icon: Workflow, description: "Connect your ComfyUI workflows and make them your own." },
   { to: "/models", label: "Image models", icon: Box, description: "Give every model the guidance it needs to create its best work." },
@@ -50,6 +52,7 @@ export default function App() {
             <Route path="/profiles" element={<ProfilesView />} />
             <Route path="/models" element={<ModelsView />} />
             <Route path="/history" element={<HistoryView />} />
+            <Route path="/chat" element={<ChatView />} />
             <Route path="/settings" element={<SettingsView />} />
             <Route path="*" element={<Navigate to="/generate" replace />} />
           </Routes>

@@ -25,6 +25,14 @@ Configuration is in the app's Settings tab: ComfyUI URL, LLM base URL (include `
 model, API key. Environment variables (`MOTIF_COMFYUI_URL`, `MOTIF_LLM_BASE_URL`,
 `MOTIF_LLM_API_KEY`, `MOTIF_LLM_MODEL`) seed the settings on first boot only.
 
+## Chat
+
+**Chat** is a plain conversation with the LLM configured in **Settings** (base URL, model,
+API key). The reply streams in as it is generated. Enter sends and Shift+Enter adds a
+line; **New chat** starts over. The conversation is kept only in your browser: it survives
+reloading the page, but it is not stored in Motif's database. Each request sends the most
+recent 200 messages.
+
 ## Prompt enhancement
 
 Use **Enhance prompts** in the Pairs or Generate editor to select an enhancement

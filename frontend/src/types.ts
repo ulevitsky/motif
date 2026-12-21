@@ -197,3 +197,8 @@ export interface AcceptedEnhancement {
   negative_prompt: string;
   enhancement_metadata: EnhancementMetadata;
 }
+
+export interface ChatMessage {
+  role: "user" | "assistant";
+  content: string;
+}

@@ -14,6 +14,7 @@ from app.enhancement_providers import router as providers_router
 from app.enhancement import router as enhancement_router
 from app.models import Base
 from app.routes.generations_routes import router as generations_router
+from app.routes.chat_routes import router as chat_router
 from app.routes.pairs_routes import router as pairs_router
 from app.routes.settings_routes import router as settings_router
 from app.routes.templates_routes import router as templates_router
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
     app.include_router(enhancement_router)
     app.include_router(pairs_router)
     app.include_router(templates_router)
+    app.include_router(chat_router)
     app.include_router(uploads_router)
     app.include_router(generations_router)
 

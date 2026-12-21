@@ -1,6 +1,8 @@
 import { trackRequest } from "./lib/activity";
+import { readSseEvents } from "./lib/sse";
 import type {
   APIResult,
+  ChatMessage,
   EnhancementProfile, EnhancementProvider, EnhanceInput, EnhancementReview, AcceptEnhancement, AcceptedEnhancement, EnhancementMetadata,
   ImageModel,
   GenerationRecord,
@@ -35,6 +37,30 @@ async function req<T>(path: string, init?: RequestInit): Promise<T> {
     finish(error instanceof Error ? error.message : String(error));
     throw error;
   }
+}
+
+// Chat streams its reply with SSE and reports state in its own thread view,
+// so it bypasses req/trackRequest (no save-style toasts).
+export async function chat(messages: ChatMessage[], onDelta: (text: string) => void): Promise<void> {
+  const r = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ messages }),
+  });
+  if (!r.ok) {
+    let detail = r.statusText || `Request failed (${r.status})`;
+    try {
+      const j = await r.json();
+      if (j.detail) detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail);
+    } catch { /* keep statusText */ }
+    throw new Error(detail);
+  }
+  for await (const event of readSseEvents(r.body!)) {
+    if (event.kind === "delta") onDelta(event.text);
+    else if (event.kind === "error") throw new Error(event.message);
+    else return; // data: [DONE]
+  }
+  throw new Error("The reply stream ended without a completion signal");
 }
 
 export interface GenerationInput {

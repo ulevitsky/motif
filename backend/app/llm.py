@@ -120,6 +120,49 @@ class LLMClient:
         except (ValueError, KeyError, IndexError, TypeError) as exc:
             raise LLMError("The LLM returned malformed or incomplete JSON; original prompts are unchanged") from exc
 
+    async def chat(self, messages: list[dict]):
+        """Stream the model's reply to the chat endpoint as text pieces."""
+        if not self.base_url or not self.model:
+            raise LLMError("Configure an LLM base URL and model in Settings")
+        payload = {"model": self.model, "messages": messages, "stream": True}
+        headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+        try:
+            async with self._client.stream(
+                "POST", f"{self.base_url}/chat/completions", json=payload, headers=headers
+            ) as response:
+                if response.status_code >= 400:
+                    await response.aread()
+                    raise LLMError(f"LLM endpoint returned {response.status_code}: {response.text[:300]}")
+                any_text = False
+                async for line in response.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue  # comment/keep-alive lines carry no text
+                    data = line[len("data:"):].strip()
+                    if data == "[DONE]":
+                        break
+                    try:
+                        event = json.loads(data)
+                    except ValueError:
+                        continue  # not a chat chunk (bad JSON) — keep reading
+                    if not isinstance(event, dict):
+                        continue
+                    # usage-only chunks arrive with an empty choices list
+                    choice = (event.get("choices") or [None])[0]
+                    if not isinstance(choice, dict):
+                        continue
+                    delta = choice.get("delta") or {}
+                    if choice.get("finish_reason") == "content_filter" or delta.get("refusal"):
+                        raise LLMError("The LLM refused this request")
+                    if delta.get("content"):
+                        any_text = True
+                        yield delta["content"]
+                if not any_text:
+                    raise LLMError("The LLM stream ended without any text")
+        except httpx.TimeoutException as exc:
+            raise LLMError("The LLM request timed out") from exc
+        except httpx.HTTPError as exc:
+            raise LLMError("The LLM provider is unreachable") from exc
+
     @staticmethod
     def _system(base: str, guidance: dict | None) -> str:
         if guidance is None:

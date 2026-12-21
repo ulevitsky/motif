@@ -35,8 +35,9 @@ patches, or modifications.
 - Batch generation UI — one submit = one job; ComfyUI's own queue handles the rest.
 - Inpainting (image + mask slots). The slot schema already allows named slots, so it
   is a small later addition; v1 maps at most one input image.
-- Streaming LLM output and live websocket progress. v1 is plain request/response plus
-  polling; both are listed as enhancements below.
+- Live websocket progress. v1 is plain request/response plus polling; prompt
+  enhancement and expand/refine still work that way. Only chat streams its reply
+  (see Chat below).
 
 ## Anti-goals
 
@@ -106,6 +107,8 @@ pollers (≈20). No internal queue — ComfyUI's queue is the queue.
 - **History** — gallery grid with filters (pair, template, status); detail view with
   params, the exact prompt text that ran, and images; re-run button.
 - **Settings** — ComfyUI URL + test button, LLM config + test button, defaults.
+- **Chat** — a plain conversation with the configured LLM; the reply streams in and the
+  thread is kept in the browser.
 
 ### Data — SQLite on the mounted volume
 
@@ -185,6 +188,9 @@ Request `response_format: json_object` when the endpoint supports it; fall back 
 extracting the first JSON object from the reply text. LLM failure is a visible error,
 never a blocker — manual editing is untouched.
 
+Chat calls the same endpoint with `stream: true`, no system message and no
+`response_format` (see Chat).
+
 ## Key flows
 
 **A — Idea → prompt pair.** User types a rough idea → `POST /api/expand` → LLM returns
@@ -234,6 +240,7 @@ GET/POST /api/pairs                        GET /api/pairs/{id} (with versions)
 POST     /api/pairs/{id}/versions          (new version, manual save)
 POST     /api/refine                       (LLM: text + instruction → text;
                                           stateless — drafts and library versions alike)
+POST     /api/chat                          (SSE stream: reply pieces, an error, or [DONE])
 POST     /api/expand                       (idea → pair draft, not persisted)
 GET/POST /api/templates                    POST /api/templates/import
 PUT      /api/templates/{id}/slots         DELETE /api/templates/{id}
@@ -298,3 +305,12 @@ profile snapshot, resolved provider/model/options, timestamp and accepted change
 No generation settings are changed by enhancement. Existing databases gain the two
 additive tables through the existing startup create-all path; Alembic also provides
 the same schema for migration-managed installations.
+
+## Chat
+
+`POST /api/chat` takes 1–200 `user`/`assistant` messages and calls the main LLM with
+`stream: true`. The reply reaches the browser with Server-Sent Events: one `data:`
+event per reply piece (`{"delta": "..."}`), then a final `data: [DONE]`. When the
+request fails at any point, the stream carries a single `{"error": "..."}` event that
+nothing follows. The conversation is kept only in the browser's `localStorage`;
+nothing is written to the database.
