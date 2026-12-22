@@ -129,7 +129,7 @@ function Workspace() {
           }}
         />
       </main>
-      <Toaster theme="dark" closeButton position="bottom-right" />
+      <Toaster className="motif-toaster" theme="dark" closeButton position="bottom-right" />
     </div>
   );
 }
