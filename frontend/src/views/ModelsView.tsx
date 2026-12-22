@@ -1,4 +1,3 @@
-import { Card } from "../components/ui/card";
 import { Textarea } from "../components/ui/textarea";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
@@ -30,14 +29,14 @@ export default function ModelsView() {
   }
 
   return <div className="models-view">
-    <Card className="card">
+    <section>
       <h3>Model profiles</h3>
       {models.map(model => <Button key={model.id} disabled={busy} onClick={() => {
         setId(model.id); setDraft(model); setMessage("");
       }}>{model.name}</Button>)}
       <Button disabled={busy} onClick={() => { setId(null); setDraft(empty); setMessage(""); }}>Add model</Button>
-    </Card>
-    <Card className="card">
+    </section>
+    <section>
       <h3>{id === null ? "Add model" : "Edit model guidance"}</h3>
       <label>Model / checkpoint name
         <Input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. my SDXL checkpoint" />
@@ -57,6 +56,6 @@ export default function ModelsView() {
       <p className="muted">Guidance controls prompt wording. Select the matching checkpoint in your ComfyUI workflow.</p>
       <Button variant="default" onClick={save} disabled={busy || !draft.name.trim()}>{busy ? "Saving…" : "Save model"}</Button>
       {message && <p role="status">{message}</p>}
-    </Card>
+    </section>
   </div>;
 }

@@ -114,8 +114,7 @@ export default function EnhancementPanel({ positive, negative, templateId, image
     finally { setBusy(false); }
   }
 
-  return <section className="card" aria-label="Prompt enhancement">
-    <h3>Enhance prompts</h3>
+  return <section className="enhancement-controls" aria-label="Prompt enhancement">
     <div className="enhancement-grid">
       <label>Enhancement profile<NativeSelect value={profileId} onChange={e => {
         const p = profiles.find(p => p.id === e.target.value); setProfileId(e.target.value); setParameters({});

@@ -1,9 +1,16 @@
-import { useSyncExternalStore } from "react";
-import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Aperture, ArrowUpRight, Box, ChevronRight, History, LoaderCircle, MessageCircle, Settings2, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import {
+  DockviewDefaultTab,
+  DockviewReact,
+  themeAbyss,
+  type DockviewApi,
+  type DockviewReadyEvent,
+  type IDockviewPanelHeaderProps,
+  type IDockviewPanelProps,
+} from "dockview-react";
+import { LoaderCircle } from "lucide-react";
 import { Toaster } from "sonner";
-import { Badge } from "./components/ui/badge";
-import { Button } from "./components/ui/button";
 import { activity } from "./lib/activity";
 import ChatView from "./views/ChatView";
 import GenerateView from "./views/GenerateView";
@@ -13,90 +20,121 @@ import TemplatesView from "./views/TemplatesView";
 import ModelsView from "./views/ModelsView";
 import ProfilesView from "./views/ProfilesView";
 
-const NAVIGATION = [
-  {
-    label: "Studio",
-    tabs: [
-      { to: "/generate", label: "Generate", icon: Sparkles, description: "Write a prompt, choose a workflow, and generate an image with ComfyUI." },
-      { to: "/chat", label: "Chat", icon: MessageCircle, description: "Talk with the language model connected in Settings." },
-      { to: "/history", label: "History", icon: History, description: "Browse past generations and revisit their prompts and settings." },
-    ],
-  },
-  {
-    label: "Configuration",
-    tabs: [
-      { to: "/templates", label: "Workflows", icon: Workflow, description: "Import ComfyUI workflows and choose which parameters to expose." },
-      { to: "/models", label: "Image models", icon: Box, description: "Manage the prompt guidance Motif uses for each image model." },
-      { to: "/profiles", label: "Enhancement profiles", icon: SlidersHorizontal, description: "Customize how your language model refines and expands prompts." },
-      { to: "/settings", label: "Settings", icon: Settings2, description: "Connect ComfyUI and configure your language model providers." },
-    ],
-  },
+const tabs = [
+  { path: "/generate", title: "Generate", View: GenerateView },
+  { path: "/history", title: "History", View: HistoryView },
+  { path: "/chat", title: "Chat", View: ChatView },
+  { path: "/templates", title: "Workflows", View: TemplatesView },
+  { path: "/models", title: "Image models", View: ModelsView },
+  { path: "/profiles", title: "Enhancement profiles", View: ProfilesView },
+  { path: "/settings", title: "Settings", View: SettingsView },
 ];
 
-const tabs = NAVIGATION.flatMap(group => group.tabs);
+const generatePath = tabs[0].path;
 
-export default function App() {
+function WorkspacePanel({ api }: IDockviewPanelProps) {
   const { pathname } = useLocation();
-  const current = tabs.find(tab => tab.to === pathname) ?? tabs[0];
-  const isGenerate = current.to === "/generate";
+  const tab = tabs.find(tab => tab.path === api.id);
+  if (!tab) return null;
+
+  const active = pathname === tab.path;
+  // Keep the composer and its running generation alive while other tabs are open.
+  if (!active && tab.path !== generatePath) return null;
+
+  return (
+    <div className="workspace-scroll">
+      <div className="workspace-page">
+        <h1>{tab.title}</h1>
+        <tab.View />
+      </div>
+    </div>
+  );
+}
+
+function WorkspaceTab(props: IDockviewPanelHeaderProps) {
+  return <DockviewDefaultTab {...props} hideClose />;
+}
+
+function WorkspaceBrand() {
+  return <Link to={generatePath} className="brand">Motif</Link>;
+}
+
+function WorkspaceActivity() {
   const pending = useSyncExternalStore(activity.subscribe, activity.getSnapshot);
+  return (
+    <span className="request-status" role="status">
+      {pending > 0 && <><LoaderCircle size={14} className="animate-spin" aria-hidden="true" /><span className="sr-only">Working…</span></>}
+    </span>
+  );
+}
+
+const components = { workspace: WorkspacePanel };
+
+function Workspace() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const [dock, setDock] = useState<DockviewApi>();
+
+  function initialize({ api }: DockviewReadyEvent) {
+    for (const { path, title } of tabs) {
+      api.addPanel({
+        id: path,
+        component: "workspace",
+        title,
+        inactive: path !== pathname,
+        position: path === generatePath ? undefined : { referencePanel: generatePath, direction: "within" },
+      });
+    }
+    api.getPanel(pathname)?.api.setActive();
+    setDock(api);
+  }
+
+  useLayoutEffect(() => {
+    if (!dock) return;
+    const current = dock.getPanel(pathname);
+    current?.api.setActive();
+    const subscription = dock.onDidActivePanelChange(({ panel }) => {
+      if (!panel || panel.id === pathname) return;
+      // The Settings view can block navigation until its edits are resolved.
+      if (pathname === "/settings") current?.api.setActive();
+      void navigate(panel.id);
+    });
+    return () => subscription.dispose();
+  }, [dock, navigate, pathname]);
 
   return (
     <div className="app">
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <aside className="sidebar">
-        <NavLink to="/generate" className="brand" aria-label="Motif home">
-          <span className="brand-mark"><Aperture size={23} strokeWidth={1.5} aria-hidden="true" /></span>
-          <span>motif<span className="brand-dot">.</span></span>
-        </NavLink>
-        <nav aria-label="Main navigation">
-          {NAVIGATION.map(group => (
-            <div className="nav-group" key={group.label}>
-              <p className="nav-label">{group.label}</p>
-              {group.tabs.map(({ to, label, icon: Icon }) => (
-                <NavLink key={to} to={to}>
-                  <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
-                  <span>{label}</span>
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <div className="sidebar-bottom">
-          <span className="brand-mark"><span className="local-dot" /></span>
-          <div><strong>Local workspace</strong><small>Single user</small></div>
-        </div>
-      </aside>
-      <div className="app-content">
-        <header className="topbar">
-          <div className="breadcrumb"><span>Workspace</span><ChevronRight size={13} aria-hidden="true" /><strong>{current.label}</strong></div>
-          <Badge className="request-status" role="status">
-            {pending ? <><LoaderCircle size={13} className="animate-spin" aria-hidden="true" /> Working…</> : <><span className="local-dot" /> Idle</>}
-          </Badge>
-        </header>
-        <main id="main-content" tabIndex={-1}>
-          <div className={isGenerate ? "page-heading studio-hero" : "page-heading"}>
-            <div>
-              <h1>{isGenerate ? <>Image <em>studio</em></> : current.label}</h1>
-              <p>{current.description}</p>
-              {isGenerate && <Button asChild size="sm"><NavLink to="/history">View history <ArrowUpRight aria-hidden="true" /></NavLink></Button>}
-            </div>
-          </div>
-          <Routes>
-            <Route path="/" element={<Navigate to="/generate" replace />} />
-            <Route path="/generate" element={<GenerateView />} />
-            <Route path="/pairs" element={<Navigate to="/generate" replace />} />
-            <Route path="/templates" element={<TemplatesView />} />
-            <Route path="/profiles" element={<ProfilesView />} />
-            <Route path="/models" element={<ModelsView />} />
-            <Route path="/history" element={<HistoryView />} />
-            <Route path="/chat" element={<ChatView />} />
-            <Route path="/settings" element={<SettingsView />} />
-            <Route path="*" element={<Navigate to="/generate" replace />} />
-          </Routes>
-        </main>
-      </div>
-      <Toaster theme="dark" richColors closeButton position="bottom-right" />
+      <main id="main-content" tabIndex={-1} onKeyDownCapture={event => {
+        // These tabs are the workspace's permanent destinations.
+        if (event.target instanceof HTMLElement && event.target.getAttribute("role") === "tab"
+          && (event.key === "Delete" || event.key === "Backspace")) {
+          event.preventDefault();
+          event.stopPropagation();
+        }
+      }}>
+        <DockviewReact
+          className="workspace-dock"
+          theme={themeAbyss}
+          components={components}
+          defaultTabComponent={WorkspaceTab}
+          prefixHeaderActionsComponent={WorkspaceBrand}
+          rightHeaderActionsComponent={WorkspaceActivity}
+          onReady={initialize}
+          hideBorders
+          disableFloatingGroups
+          dndEdges={false}
+          onWillDrop={event => {
+            if (event.kind !== "tab" && event.kind !== "header_space") event.preventDefault();
+          }}
+        />
+      </main>
+      <Toaster theme="dark" closeButton position="bottom-right" />
     </div>
   );
+}
+
+export default function App() {
+  const { pathname } = useLocation();
+  return tabs.some(tab => tab.path === pathname) ? <Workspace /> : <Navigate to={generatePath} replace />;
 }

@@ -1,4 +1,3 @@
-import { Card } from "../components/ui/card";
 import { Textarea } from "../components/ui/textarea";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
@@ -125,7 +124,7 @@ export default function TemplatesView() {
 
   return (
     <div className="workflows-view">
-      <Card className="card">
+      <section>
         <h2 className="form-heading">Import workflow</h2>
         <label>
           Name
@@ -154,9 +153,9 @@ export default function TemplatesView() {
           Import template
         </Button>
         {message && <p className="muted">{message}</p>}
-      </Card>
+      </section>
 
-      <Card className="card">
+      <section>
         <h2 className="form-heading">Imported workflows</h2>
         {templates.length === 0 && <p className="muted">Nothing imported yet.</p>}
         <ul>
@@ -171,10 +170,10 @@ export default function TemplatesView() {
             </li>
           ))}
         </ul>
-      </Card>
+      </section>
 
       {detail && (
-        <Card className="card workflow-detail">
+        <section className="workflow-detail">
           <h3>
             #{detail.id} — {detail.name}{" "}
             {detail.validated ? <span className="ok">validated</span> : <span className="muted">not validated</span>}
@@ -249,7 +248,7 @@ export default function TemplatesView() {
           </p>
           <Button variant="default" onClick={saveSlots}>Save workflow settings</Button>
           <Button onClick={() => remove(detail.id)}>Delete template</Button>
-        </Card>
+        </section>
       )}
 
     </div>

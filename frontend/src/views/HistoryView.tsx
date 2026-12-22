@@ -1,4 +1,3 @@
-import { Card } from "../components/ui/card";
 import { NativeSelect } from "../components/ui/native-select";
 import { Button } from "../components/ui/button";
 import { useCallback, useEffect, useState } from "react";
@@ -59,7 +58,7 @@ export default function HistoryView() {
 
   return (
     <div className="history-view">
-      <Card className="card history-filters">
+      <div className="history-filters">
         <label>
           Saved prompt
           <NativeSelect value={pairId ?? ""} onChange={(e) => setPairId(e.target.value ? Number(e.target.value) : null)}>
@@ -98,28 +97,22 @@ export default function HistoryView() {
         </label>
         <Button onClick={load}>Refresh</Button>
         {message && <p className="err">{message}</p>}
-      </Card>
-
-      {generations.length === 0 && <p className="muted">No generations match.</p>}
-      <div className="gallery">
-        {generations.map((g) => (
-          <Card className="card history-item" key={g.id} role="button" tabIndex={0} aria-label={`View generation ${g.id}`} onClick={() => setSelected(g)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(g); } }}>
-            <p>
-              <strong>#{g.id}</strong> {g.template_name ?? "(template deleted)"} —{" "}
-              <span className={g.status === "done" ? "ok" : g.status === "error" || g.status === "lost" ? "err" : "muted"}>
-                {g.status}
-              </span>
-            </p>
-            {g.images.slice(0, 1).map((img) => (
-              <img key={img.id} src={img.url} alt={`generation ${g.id}`} />
-            ))}
-            {!g.images.length && <p className="muted">no images</p>}
-          </Card>
-        ))}
       </div>
 
+      {generations.length === 0 && <p className="muted">No generations match.</p>}
+      {generations.length > 0 && <ul className="history-list">
+        {generations.map(g => (
+          <li key={g.id}>
+            <Button variant="ghost" className="history-item" aria-label={`View generation ${g.id}`} aria-expanded={selected?.id === g.id} onClick={() => setSelected(selected?.id === g.id ? null : g)}>
+              <span>#{g.id} · {g.template_name ?? "Deleted workflow"}</span>
+              <span className="muted">{g.status}</span>
+            </Button>
+          </li>
+        ))}
+      </ul>}
+
       {selected && (
-        <Card className="card history-detail">
+        <section className="history-detail" aria-label="Generation details">
           <h3>
             #{selected.id} — {selected.status}
           </h3>
@@ -139,11 +132,11 @@ export default function HistoryView() {
           {selected.error && <p className="err">{selected.error}</p>}
           <div className="gallery">
             {selected.images.map((img) => (
-              <img key={img.id} src={img.url} alt="generated" />
+              <a key={img.id} href={img.url} target="_blank" rel="noreferrer"><img src={img.url} alt={`Generated image from job ${selected.id}`} /></a>
             ))}
           </div>
           <Button onClick={() => rerun(selected.id)}>Re-run this generation</Button>
-        </Card>
+        </section>
       )}
 
       {rerunJob != null && <JobCard generationId={rerunJob} />}
