@@ -1,3 +1,4 @@
+import { NativeSelect } from "./ui/native-select";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { ImageModel } from "../types";
@@ -7,10 +8,10 @@ export default function ModelSelect({ value, onChange }: { value: number | null;
   const [error, setError] = useState("");
   useEffect(() => { api.listModels().then(setModels).catch(e => setError(String(e))); }, []);
   return <label>Image model (optional)
-    <select value={value ?? ""} onChange={e => onChange(e.target.value ? Number(e.target.value) : null)}>
+    <NativeSelect value={value ?? ""} onChange={e => onChange(e.target.value ? Number(e.target.value) : null)}>
       <option value="">None — generic prompt guidance</option>
       {models.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
-    </select>
+    </NativeSelect>
     <span className="muted">Prompt enhancement uses this model’s guidance. Manage profiles in Models.</span>
     {error && <span className="err">{error}</span>}
   </label>;

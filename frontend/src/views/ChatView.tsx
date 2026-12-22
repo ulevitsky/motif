@@ -71,7 +71,7 @@ export default function ChatView() {
   return (
     <Card className="chat-card">
       <div className="panel-heading">
-        <div><span className="section-icon"><MessageCircle size={17} /></span><h2>Chat</h2></div>
+        <div><span className="section-icon"><MessageCircle size={17} /></span><h2>Conversation</h2></div>
         <Button variant="outline" size="sm" onClick={() => { setMessages([]); setError(""); }} disabled={streaming} aria-label="Clear the conversation and start a new chat">New chat</Button>
       </div>
       <div className="chat-thread" role="log" aria-live="polite" aria-label="Chat conversation">

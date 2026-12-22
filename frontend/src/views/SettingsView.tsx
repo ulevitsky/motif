@@ -89,7 +89,6 @@ export default function SettingsView() {
 
   return (
     <div className="settings-view">
-      <h2>Settings</h2>
       <fieldset>
         <legend>ComfyUI</legend>
         <label>

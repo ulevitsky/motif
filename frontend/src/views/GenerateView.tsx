@@ -1,8 +1,9 @@
-import { Aperture, ArrowUpRight, ImagePlus, ImageIcon, Settings2, Sparkles, Workflow } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bookmark, ChevronDown, ImagePlus, ImageIcon, PenLine, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Textarea } from "../components/ui/textarea";
+import { NativeSelect } from "../components/ui/native-select";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
 import { useEffect, useState } from "react";
@@ -115,7 +116,6 @@ export default function GenerateView() {
       setTitle("");
       setPairId(saved.id); // reload selects the new prompt's first version
       await loadPairs();
-      setMessage(`Saved “${saved.title}” to your library.`);
     } catch (e) { setMessage(String(e)); }
     finally { setSaving(false); }
   }
@@ -128,7 +128,6 @@ export default function GenerateView() {
       applyPair(saved);
       setNote("");
       await loadPairs();
-      setMessage(`Saved as version ${saved.current.version_no}.`);
     } catch (e) { setMessage(String(e)); }
     finally { setSaving(false); }
   }
@@ -167,92 +166,133 @@ export default function GenerateView() {
 
   return (
     <div className="generate-layout">
-      <div className="composer-column">
-        <Card className="prompt-card">
-          <div className="panel-heading"><div><span className="section-icon"><Sparkles size={17} /></span><h2>Prompt studio</h2></div><Badge>Text to image</Badge></div>
-          <div className="panel-body">
-            <div className="library-row">
-              <label>Saved prompt <span className="optional">Optional</span>
-                <select value={pairId ?? ""} onChange={(e) => { setPairId(e.target.value ? Number(e.target.value) : null); setMessage(""); }}>
-                  <option value="">Start fresh or choose from your library</option>
-                  {pairs.map(p => <option key={p.id} value={p.id}>{p.title} · v{p.current.version_no}</option>)}
-                </select>
-              </label>
-              {pair && <label>Version
-                <select aria-label="Saved version" value={versionId ?? ""} onChange={e => applyVersion(Number(e.target.value))}>
-                  {pair.versions.map(v => <option key={v.version_id} value={v.version_id}>v{v.version_no}{v.note ? ` — ${v.note}` : ""}</option>)}
-                </select>
-              </label>}
+      <Card className="prompt-card">
+        <div className="panel-heading">
+          <div><span className="section-icon"><PenLine size={17} aria-hidden="true" /></span><h2>Prompt composer</h2></div>
+        </div>
+        <div className="panel-body prompt-fields">
+          <div className="library-row">
+            <div className="saved-prompt">
+              <label htmlFor="saved-prompt">Saved prompt</label>
+              <NativeSelect id="saved-prompt" value={pairId ?? ""} onChange={e => { setPairId(e.target.value ? Number(e.target.value) : null); setMessage(""); }}>
+                <option value="">Start with a blank prompt</option>
+                {pairs.map(p => <option key={p.id} value={p.id}>{p.title} · v{p.current.version_no}</option>)}
+              </NativeSelect>
             </div>
-            {picked && (picked.note || picked.enhancement_metadata) && (
-              <div className="version-note">
-                {picked.note && <p><strong>v{picked.version_no}</strong> — {picked.note}</p>}
-                {picked.enhancement_metadata && <details><summary>Enhancement metadata</summary><pre className="metadata-json">{JSON.stringify(picked.enhancement_metadata, null, 2)}</pre></details>}
+            {pair && <div>
+              <label htmlFor="saved-version">Saved version</label>
+              <NativeSelect id="saved-version" value={versionId ?? ""} onChange={e => applyVersion(Number(e.target.value))}>
+                {pair.versions.map(v => <option key={v.version_id} value={v.version_id}>v{v.version_no}{v.note ? ` — ${v.note}` : ""}</option>)}
+              </NativeSelect>
+            </div>}
+          </div>
+          {picked && (picked.note || picked.enhancement_metadata) && (
+            <div className="version-note">
+              {picked.note && <p><strong>v{picked.version_no}</strong> · {picked.note}</p>}
+              {picked.enhancement_metadata && <details><summary>Enhancement metadata</summary><pre className="metadata-json">{JSON.stringify(picked.enhancement_metadata, null, 2)}</pre></details>}
+            </div>
+          )}
+          {loadingPair && <p className="muted" role="status">Loading saved prompt…</p>}
+          <div>
+            <div className="field-heading">
+              <label htmlFor="positive-prompt">Positive prompt</label>
+              <span>{positive.length} characters</span>
+            </div>
+            <Textarea id="positive-prompt" className="positive-prompt" readOnly={loadingPair} value={positive} onChange={e => setPositive(e.target.value)} placeholder="Describe the subject, lighting, and mood of the image you want to make…" />
+          </div>
+          <label>Negative prompt <span className="optional">Optional</span>
+            <Textarea className="negative-prompt" readOnly={loadingPair} value={negative} onChange={e => setNegative(e.target.value)} placeholder="Describe what to leave out…" />
+          </label>
+          <div className="prompt-tools">
+            <details className="tool-disclosure">
+              <summary><Bookmark size={16} aria-hidden="true" /><span>{pair ? "Save a new version" : "Save to prompt library"}</span><ChevronDown size={16} className="disclosure-chevron" aria-hidden="true" /></summary>
+              <div className="library-save">
+                {pair ? (
+                  <>
+                    <label>Version note <span className="optional">Optional</span>
+                      <Input value={note} onChange={e => setNote(e.target.value)} placeholder="What changed in this version?" />
+                    </label>
+                    <Button variant="secondary" onClick={saveNewVersion} disabled={!positive.trim() || saving || loadingPair}>Save version</Button>
+                  </>
+                ) : (
+                  <>
+                    <label>Title
+                      <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Name this prompt" />
+                    </label>
+                    <Button variant="secondary" onClick={saveToLibrary} disabled={!title.trim() || !positive.trim() || saving || loadingPair}>Save prompt</Button>
+                  </>
+                )}
               </div>
-            )}
-            {loadingPair && <p className="muted" role="status">Loading saved prompt…</p>}
-            <label className="positive-label">Positive prompt <span className="field-hint">What would you like to see?</span>
-              <Textarea className="positive-prompt" readOnly={loadingPair} value={positive} onChange={e => setPositive(e.target.value)} placeholder="A quiet cabin in a misty forest, soft morning light filtering through the trees, cinematic composition…" />
-            </label>
-            <div className="prompt-caption"><span>Be descriptive. Make it yours.</span><span>{positive.length} characters</span></div>
-            <label>Negative prompt <span className="optional">Optional</span>
-              <Textarea readOnly={loadingPair} value={negative} onChange={e => setNegative(e.target.value)} placeholder="Things to leave out: blurry, low quality, distorted…" />
-            </label>
-            <div className="library-save">
-              {!pair ? (
-                <>
-                  <label>Title <span className="optional">For your library</span>
-                    <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="Name this prompt, e.g. Misty cabin" />
-                  </label>
-                  <Button variant="secondary" onClick={saveToLibrary} disabled={!title.trim() || !positive.trim() || saving}>Save to library</Button>
-                </>
-              ) : (
-                <>
-                  <label>Version note <span className="optional">Optional</span>
-                    <Input value={note} onChange={e => setNote(e.target.value)} placeholder="What changed in this version?" />
-                  </label>
-                  <Button variant="secondary" onClick={saveNewVersion} disabled={!positive.trim() || saving}>Save as new version</Button>
-                </>
-              )}
-            </div>
-            <details className="enhance-disclosure"><summary><Sparkles size={16} /><span>Give your prompt a little magic</span><span className="optional">AI enhancement</span></summary>
+            </details>
+            <details className="tool-disclosure enhance-disclosure">
+              <summary><Sparkles size={16} aria-hidden="true" /><span>Enhance with AI</span><ChevronDown size={16} className="disclosure-chevron" aria-hidden="true" /></summary>
               <EnhancementPanel key={detail?.id ?? "draft"} positive={positive} negative={negative} templateId={detail?.id}
                 onSaved={() => { loadPairs().catch(e => setMessage(String(e))); }}
                 onApply={(p, n, metadata) => { setPositive(p); setNegative(n); setEnhMetadata(metadata); setPairId(null); setMessage(""); }} />
             </details>
           </div>
-          <div className="generate-action"><span>{!detail ? "Choose a workflow to get started" : !positive.trim() ? "Add a prompt to bring your idea to life" : "Your next idea is ready to take shape"}</span><Button variant="default" onClick={submit} disabled={!ready}><Sparkles size={16} />{busy ? "Queuing…" : "Generate image"}</Button></div>
-          {message && <p className="err" role="alert">{message}</p>}
-        </Card>
+        </div>
+        {message && <p className="err" role="alert">{message}</p>}
+        <div className="generate-action">
+          <span>{loadingTemplate || loadingPair ? "Loading studio settings…" : !detail ? <a href="#workflow-template">Select a workflow</a> : !positive.trim() ? "Enter a positive prompt to generate." : ""}</span>
+          <Button variant="default" onClick={submit} disabled={!ready}><Sparkles aria-hidden="true" />{busy ? "Queuing…" : "Generate image"}<ArrowRight aria-hidden="true" /></Button>
+        </div>
+      </Card>
+
+      <div className="generation-column">
         <Card className="output-card">
-          <div className="panel-heading"><div><span className="section-icon"><ImageIcon size={17} /></span><h2>Your creation</h2></div><Badge>{jobId ? `Job #${jobId}` : "Ready when you are"}</Badge></div>
-          {jobId != null ? <JobCard key={jobId} generationId={jobId} /> : <div className="output-empty"><div className="empty-art"><div className="art-orbit orbit-one" /><div className="art-orbit orbit-two" /><Aperture size={42} strokeWidth={1} /></div><h3>A space for your imagination</h3><p>Your generated images will appear here.<br />Start with a prompt and see where it takes you.</p><span className="empty-caption"><Sparkles size={12} /> Every great image starts with an idea</span></div>}
+          <div className="panel-heading">
+            <div><span className="section-icon"><ImageIcon size={17} aria-hidden="true" /></span><h2>Image preview</h2></div>
+            {jobId != null && <Badge>Job #{jobId}</Badge>}
+          </div>
+          {jobId != null ? <JobCard key={jobId} generationId={jobId} /> : (
+            <div className="output-empty">
+              <span className="empty-art"><ImageIcon size={25} strokeWidth={1.4} aria-hidden="true" /></span>
+              <h3>No image yet</h3>
+              <p>Generated images will appear here.</p>
+            </div>
+          )}
         </Card>
-      </div>
-      <div className="configuration-column">
-        <Card className="config-card"><div className="panel-heading"><div><span className="section-icon"><Workflow size={17} /></span><h2>Workflow</h2></div><span className="step-number">01</span></div>
-          <div className="panel-body"><label>Workflow template
-            <select disabled={uploading} aria-busy={loadingTemplate} value={templateId ?? ""} onChange={e => { setTemplateId(e.target.value ? Number(e.target.value) : null); setMessage(""); }}><option value="">Select a workflow</option>{templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>
-          </label>
-          {loadingTemplate && <p className="muted" role="status">Loading workflow settings…</p>}
-          {templates.length === 0 ? <div className="setup-note"><Workflow size={20} /><strong>Your workflow, your rules</strong><p>Import a ComfyUI API workflow to connect your favorite models and settings.</p><Link to="/templates">Add your first workflow <ArrowUpRight size={14} /></Link></div> : <p className="muted">{detail ? `Model guidance: ${detail.model_name ?? "Generic"}` : "Choose the workflow that brings your idea to life."}</p>}
-          {detail?.inpaint_shaped && <p className="err" role="alert">This workflow requires inpainting, which is not supported yet.</p>}
-          </div></Card>
-        <Card className="config-card"><div className="panel-heading"><div><span className="section-icon"><Settings2 size={17} /></span><h2>Generation settings</h2></div><span className="step-number">02</span></div>
+        <Card className="config-card">
+          <div className="panel-heading">
+            <div><span className="section-icon"><Workflow size={17} aria-hidden="true" /></span><h2>Workflow</h2></div>
+          </div>
           <div className="panel-body">
-            {!detail && <div className="settings-placeholder"><Settings2 size={24} strokeWidth={1.5} /><p>Select a workflow to configure<br />its generation parameters.</p></div>}
-            {detail && Object.keys(detail.slot_map.params).length === 0 && <p className="muted">This workflow uses its default parameters. You can expose more in Workflows.</p>}
-            {detail && <div className="parameter-grid">{Object.entries(detail.slot_map.params).map(([name, p]) => <label key={name}>{name.replaceAll("_", " ")}
-              <Input type={p.type === "int" || p.type === "float" ? "number" : "text"} step={p.type === "float" ? "any" : "1"} value={paramValues[name] ?? ""} placeholder={name === "seed" ? "Random" : String(p.default ?? "Default")} onChange={e => setParamValues({ ...paramValues, [name]: e.target.value })} />
-            </label>)}</div>}
-            {detail?.slot_map.image && <label className="upload-field"><ImagePlus size={20} /> Input image<Input type="file" accept="image/*" disabled={uploading} onChange={async e => {
-              const file = e.target.files?.[0]; if (!file) return;
-              setUploading(true); setInputImage(null);
-              try { setInputImage(await api.uploadImage(file)); } catch (error) { setMessage(String(error)); }
-              finally { setUploading(false); }
-            }} />{uploading ? <span role="status">Uploading…</span> : inputImage && <span className="ok">{inputImage.filename}</span>}</label>}
-          </div></Card>
-        <div className="creative-tip"><span>✧</span><div><strong>A little creative direction</strong><p>Try adding lighting, mood, and composition to your prompt. The small details make the difference.</p></div></div>
+            <div className="workflow-field">
+              <label htmlFor="workflow-template">Workflow template</label>
+              <NativeSelect id="workflow-template" disabled={uploading} aria-busy={loadingTemplate} value={templateId ?? ""} onChange={e => { setTemplateId(e.target.value ? Number(e.target.value) : null); setMessage(""); }}>
+                <option value="">Select a workflow</option>
+                {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+              </NativeSelect>
+            </div>
+            {loadingTemplate && <p className="muted" role="status">Loading workflow settings…</p>}
+            {templates.length === 0 && (
+              <Button asChild variant="ghost" size="sm"><Link to="/templates">Import a ComfyUI workflow <ArrowUpRight aria-hidden="true" /></Link></Button>
+            )}
+            {detail && <>
+              <p className="muted">Model guidance · {detail.model_name ?? "Generic"}</p>
+              {detail.inpaint_shaped && <p className="err" role="alert">This workflow requires inpainting, which is not supported yet.</p>}
+              <div className="parameter-section">
+                <h3><SlidersHorizontal size={15} aria-hidden="true" /> Generation settings</h3>
+                {Object.keys(detail.slot_map.params).length === 0 && <p className="muted">This workflow uses its defaults. Expose additional parameters in Workflows.</p>}
+                <div className="parameter-grid">
+                  {Object.entries(detail.slot_map.params).map(([name, p]) => <label key={name}>{name.replaceAll("_", " ")}
+                    <Input type={p.type === "int" || p.type === "float" ? "number" : "text"} step={p.type === "float" ? "any" : "1"} value={paramValues[name] ?? ""} placeholder={name === "seed" ? "Random" : String(p.default ?? "Default")} onChange={e => setParamValues({ ...paramValues, [name]: e.target.value })} />
+                  </label>)}
+                </div>
+                {detail.slot_map.image && <label className="upload-field"><ImagePlus size={16} aria-hidden="true" /> Input image
+                  <Input type="file" accept="image/*" disabled={uploading} onChange={async e => {
+                    const file = e.target.files?.[0]; if (!file) return;
+                    setUploading(true); setInputImage(null);
+                    try { setInputImage(await api.uploadImage(file)); } catch (error) { setMessage(String(error)); }
+                    finally { setUploading(false); }
+                  }} />
+                  {uploading ? <span role="status">Uploading…</span> : inputImage && <span className="ok">{inputImage.filename}</span>}
+                </label>}
+              </div>
+            </>}
+          </div>
+        </Card>
       </div>
     </div>
   );

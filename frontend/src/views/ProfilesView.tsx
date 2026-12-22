@@ -1,3 +1,5 @@
+import { Card } from "../components/ui/card";
+import { NativeSelect } from "../components/ui/native-select";
 import { Textarea } from "../components/ui/textarea";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
@@ -38,21 +40,20 @@ export default function ProfilesView() {
     finally { setBusy(false); }
   }
   return <div>
-    <h2>Enhancement profiles</h2>
     <p>Profiles define how prompts are enhanced, independently of the LLM provider. Saving an edit creates a new version and preserves earlier versions.</p>
-    <div className="card">
+    <Card className="card">
       {profiles.map(p => <Button key={p.id} disabled={busy} onClick={() => open(p)}>{p.display_name} · v{p.version}</Button>)}
       <label>Import profile JSON<Input type="file" accept=".json,application/json" disabled={busy} onChange={e => {
         const file = e.target.files?.[0]; if (file) perform(async () => api.importProfile(JSON.parse(await file.text())));
         e.target.value = "";
       }} /></label>
-    </div>
+    </Card>
     {draft && <fieldset disabled={busy} className="card">
       <legend>{draft.display_name}</legend>
       <p>ID: {draft.id}</p>
-      <label>Version<select value={draft.version} onChange={e => { const p = versions.find(p => p.version === Number(e.target.value)); if (p) select(p); }}>
+      <label>Version<NativeSelect value={draft.version} onChange={e => { const p = versions.find(p => p.version === Number(e.target.value)); if (p) select(p); }}>
         {versions.map(p => <option key={p.version} value={p.version}>v{p.version}</option>)}
-      </select></label>
+      </NativeSelect></label>
       <label>Display name<Input value={draft.display_name} onChange={e => setDraft({ ...draft, display_name: e.target.value })} /></label>
       <label>Description<Textarea value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} /></label>
       <label>Target image model family<Input value={draft.target_image_model_family} onChange={e => setDraft({ ...draft, target_image_model_family: e.target.value })} /></label>

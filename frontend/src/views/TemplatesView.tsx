@@ -1,3 +1,4 @@
+import { Card } from "../components/ui/card";
 import { Textarea } from "../components/ui/textarea";
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
@@ -123,9 +124,9 @@ export default function TemplatesView() {
   }
 
   return (
-    <div>
-      <h2>Workflow templates</h2>
-      <div className="card">
+    <div className="workflows-view">
+      <Card className="card">
+        <h2 className="form-heading">Import workflow</h2>
         <label>
           Name
           <Input value={name} placeholder="SDXL txt2img" onChange={(e) => setName(e.target.value)} />
@@ -153,10 +154,27 @@ export default function TemplatesView() {
           Import template
         </Button>
         {message && <p className="muted">{message}</p>}
-      </div>
+      </Card>
+
+      <Card className="card">
+        <h2 className="form-heading">Imported workflows</h2>
+        {templates.length === 0 && <p className="muted">Nothing imported yet.</p>}
+        <ul>
+          {templates.map((t) => (
+            <li key={t.id}>
+              <Button onClick={() => open(t.id)}>
+                #{t.id} {t.name}
+              </Button>{" "}
+              <span className="muted">
+                {t.inpaint_shaped ? "inpaint (v1: no)" : t.slot_map.image ? "img+text → img" : "text → img"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       {detail && (
-        <div className="card">
+        <Card className="card workflow-detail">
           <h3>
             #{detail.id} — {detail.name}{" "}
             {detail.validated ? <span className="ok">validated</span> : <span className="muted">not validated</span>}
@@ -231,25 +249,9 @@ export default function TemplatesView() {
           </p>
           <Button variant="default" onClick={saveSlots}>Save workflow settings</Button>
           <Button onClick={() => remove(detail.id)}>Delete template</Button>
-        </div>
+        </Card>
       )}
 
-      <div className="card">
-        <h3>Imported templates</h3>
-        {templates.length === 0 && <p className="muted">Nothing imported yet.</p>}
-        <ul>
-          {templates.map((t) => (
-            <li key={t.id}>
-              <Button onClick={() => open(t.id)}>
-                #{t.id} {t.name}
-              </Button>{" "}
-              <span className="muted">
-                {t.inpaint_shaped ? "inpaint (v1: no)" : t.slot_map.image ? "img+text → img" : "text → img"}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
     </div>
   );
 }

@@ -40,7 +40,7 @@ function Button({ className, variant, size, asChild = false, onClick, disabled, 
         }
       } finally { running.current = false; setPending(false); }
     }}>
-    {pending && <LoaderCircle className="animate-spin" aria-hidden="true" />}{children}
+    {asChild ? children : <>{pending && <LoaderCircle className="animate-spin" aria-hidden="true" />}{children}</>}
   </Comp>;
 }
 
