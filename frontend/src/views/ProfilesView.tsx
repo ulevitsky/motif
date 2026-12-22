@@ -1,4 +1,3 @@
-import { Card } from "../components/ui/card";
 import { NativeSelect } from "../components/ui/native-select";
 import { Textarea } from "../components/ui/textarea";
 import { Input } from "../components/ui/input";
@@ -41,14 +40,14 @@ export default function ProfilesView() {
   }
   return <div>
     <p>Profiles define how prompts are enhanced, independently of the LLM provider. Saving an edit creates a new version and preserves earlier versions.</p>
-    <Card className="card">
+    <section>
       {profiles.map(p => <Button key={p.id} disabled={busy} onClick={() => open(p)}>{p.display_name} · v{p.version}</Button>)}
       <label>Import profile JSON<Input type="file" accept=".json,application/json" disabled={busy} onChange={e => {
         const file = e.target.files?.[0]; if (file) perform(async () => api.importProfile(JSON.parse(await file.text())));
         e.target.value = "";
       }} /></label>
-    </Card>
-    {draft && <fieldset disabled={busy} className="card">
+    </section>
+    {draft && <fieldset disabled={busy}>
       <legend>{draft.display_name}</legend>
       <p>ID: {draft.id}</p>
       <label>Version<NativeSelect value={draft.version} onChange={e => { const p = versions.find(p => p.version === Number(e.target.value)); if (p) select(p); }}>

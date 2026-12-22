@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowUpRight, LoaderCircle, MessageCircle, Settings2 } from "lucide-react";
-import { Card } from "../components/ui/card";
+import { LoaderCircle } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
 import { api, chat } from "../api";
@@ -69,24 +68,23 @@ export default function ChatView() {
   }
 
   return (
-    <Card className="chat-card">
-      <div className="panel-heading">
-        <div><span className="section-icon"><MessageCircle size={17} /></span><h2>Conversation</h2></div>
+    <div className="chat-view">
+      <div className="chat-actions">
         <Button variant="outline" size="sm" onClick={() => { setMessages([]); setError(""); }} disabled={streaming} aria-label="Clear the conversation and start a new chat">New chat</Button>
       </div>
       <div className="chat-thread" role="log" aria-live="polite" aria-label="Chat conversation">
-        {messages.length === 0 && <p className="muted">Start a conversation — the model answers as it writes.</p>}
+        {messages.length === 0 && llmReady && <p className="muted">Start a conversation.</p>}
         {messages.map((m, index) => <div key={index} className={`chat-message ${m.role}`}><span className="chat-who">{m.role === "user" ? "You" : "Model"}</span>{m.content}</div>)}
         {thinking && <p className="muted chat-thinking"><LoaderCircle size={13} className="animate-spin" />Thinking…</p>}
       </div>
       {error && <p className="err" role="alert">{error}</p>}
       {llmReady === false
-        ? <div className="panel-body"><div className="setup-note"><Settings2 size={20} /><strong>No model selected yet</strong><p>Connect an OpenAI-compatible model in Settings and come back to chat with it.</p><Link to="/settings">Open Settings <ArrowUpRight size={14} /></Link></div></div>
+        ? <p className="muted">Connect a language model in <Link to="/settings">Settings</Link> to start chatting.</p>
         : <div className="chat-composer">
           <Textarea ref={boxRef} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message…" aria-label="Message for the model"
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
           <Button variant="default" onClick={send} disabled={streaming || draft.trim() === ""} aria-label="Send the message">Send</Button>
         </div>}
-    </Card>
+    </div>
   );
 }
