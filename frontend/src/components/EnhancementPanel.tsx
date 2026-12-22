@@ -1,3 +1,4 @@
+import { NativeSelect } from "./ui/native-select";
 import { Textarea } from "./ui/textarea";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
@@ -116,20 +117,20 @@ export default function EnhancementPanel({ positive, negative, templateId, image
   return <section className="card" aria-label="Prompt enhancement">
     <h3>Enhance prompts</h3>
     <div className="enhancement-grid">
-      <label>Enhancement profile<select value={profileId} onChange={e => {
+      <label>Enhancement profile<NativeSelect value={profileId} onChange={e => {
         const p = profiles.find(p => p.id === e.target.value); setProfileId(e.target.value); setParameters({});
         if (p && !p.supported_modes.includes(mode)) setMode(p.supported_modes[0]);
-      }}>{profiles.map(p => <option key={p.id} value={p.id}>{p.display_name} · v{p.version}</option>)}</select></label>
-      <label>LLM provider<select value={providerId} onChange={e => {
+      }}>{profiles.map(p => <option key={p.id} value={p.id}>{p.display_name} · v{p.version}</option>)}</NativeSelect></label>
+      <label>LLM provider<NativeSelect value={providerId} onChange={e => {
         setProviderId(e.target.value); setModel(providers.find(p => p.id === e.target.value)?.model ?? ""); setParameters({});
-      }}>{providers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+      }}>{providers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect></label>
       <label>Enhancing LLM model<Input value={model} onChange={e => setModel(e.target.value)} /></label>
-      <label>Mode<select value={mode} onChange={e => { setMode(e.target.value as EnhancementMode); setParameters({}); }}>
+      <label>Mode<NativeSelect value={mode} onChange={e => { setMode(e.target.value as EnhancementMode); setParameters({}); }}>
         {(profile?.supported_modes ?? []).map(m => <option key={m} value={m}>{m}</option>)}
-      </select></label>
-      <label>Target prompts<select value={target} onChange={e => setTarget(e.target.value as EnhancementTarget)}>
+      </NativeSelect></label>
+      <label>Target prompts<NativeSelect value={target} onChange={e => setTarget(e.target.value as EnhancementTarget)}>
         <option value="both">Both prompts</option><option value="positive">Positive only</option><option value="negative">Negative only</option>
-      </select></label>
+      </NativeSelect></label>
       <label>Output language<Input value={language} onChange={e => setLanguage(e.target.value)} /></label>
     </div>
     {profile && <p className="muted">{profile.description}</p>}

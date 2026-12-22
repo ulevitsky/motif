@@ -1,3 +1,5 @@
+import { Card } from "../components/ui/card";
+import { NativeSelect } from "../components/ui/native-select";
 import { Button } from "../components/ui/button";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
@@ -57,52 +59,51 @@ export default function HistoryView() {
 
   return (
     <div className="history-view">
-      <h2>History</h2>
-      <div className="card">
+      <Card className="card history-filters">
         <label>
-          Pair
-          <select value={pairId ?? ""} onChange={(e) => setPairId(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">any</option>
+          Saved prompt
+          <NativeSelect value={pairId ?? ""} onChange={(e) => setPairId(e.target.value ? Number(e.target.value) : null)}>
+            <option value="">All</option>
             {pairs.map((p) => (
               <option key={p.id} value={p.id}>
                 #{p.id} {p.title}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
-          Template
-          <select
+          Workflow
+          <NativeSelect
             value={templateId ?? ""}
             onChange={(e) => setTemplateId(e.target.value ? Number(e.target.value) : null)}
           >
-            <option value="">any</option>
+            <option value="">All</option>
             {templates.map((t) => (
               <option key={t.id} value={t.id}>
                 #{t.id} {t.name}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <label>
           Status
-          <select value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">any</option>
+          <NativeSelect value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="">All</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>
                 {s}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         <Button onClick={load}>Refresh</Button>
         {message && <p className="err">{message}</p>}
-      </div>
+      </Card>
 
       {generations.length === 0 && <p className="muted">No generations match.</p>}
       <div className="gallery">
         {generations.map((g) => (
-          <div className="card history-item" key={g.id} role="button" tabIndex={0} aria-label={`View generation ${g.id}`} onClick={() => setSelected(g)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(g); } }}>
+          <Card className="card history-item" key={g.id} role="button" tabIndex={0} aria-label={`View generation ${g.id}`} onClick={() => setSelected(g)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelected(g); } }}>
             <p>
               <strong>#{g.id}</strong> {g.template_name ?? "(template deleted)"} —{" "}
               <span className={g.status === "done" ? "ok" : g.status === "error" || g.status === "lost" ? "err" : "muted"}>
@@ -113,12 +114,12 @@ export default function HistoryView() {
               <img key={img.id} src={img.url} alt={`generation ${g.id}`} />
             ))}
             {!g.images.length && <p className="muted">no images</p>}
-          </div>
+          </Card>
         ))}
       </div>
 
       {selected && (
-        <div className="card">
+        <Card className="card history-detail">
           <h3>
             #{selected.id} — {selected.status}
           </h3>
@@ -142,7 +143,7 @@ export default function HistoryView() {
             ))}
           </div>
           <Button onClick={() => rerun(selected.id)}>Re-run this generation</Button>
-        </div>
+        </Card>
       )}
 
       {rerunJob != null && <JobCard generationId={rerunJob} />}

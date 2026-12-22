@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
-import { Aperture, ArrowUpRight, Box, ChevronRight, History, Layers3, LoaderCircle, MessageCircle, Settings2, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
+import { Aperture, ArrowUpRight, Box, ChevronRight, History, LoaderCircle, MessageCircle, Settings2, SlidersHorizontal, Sparkles, Workflow } from "lucide-react";
 import { Toaster } from "sonner";
+import { Badge } from "./components/ui/badge";
+import { Button } from "./components/ui/button";
 import { activity } from "./lib/activity";
 import ChatView from "./views/ChatView";
 import GenerateView from "./views/GenerateView";
@@ -11,37 +13,75 @@ import TemplatesView from "./views/TemplatesView";
 import ModelsView from "./views/ModelsView";
 import ProfilesView from "./views/ProfilesView";
 
-const TABS = [
-  { to: "/generate", label: "Generate", icon: Sparkles, description: "Draft, enhance, save, and generate — your prompt studio in one place." },
-  { to: "/chat", label: "Chat", icon: MessageCircle, description: "A plain conversation with the model you connected in Settings." },
-  { to: "/templates", label: "Workflows", icon: Workflow, description: "Connect your ComfyUI workflows and make them your own." },
-  { to: "/models", label: "Image models", icon: Box, description: "Give every model the guidance it needs to create its best work." },
-  { to: "/profiles", label: "Enhancement profiles", icon: SlidersHorizontal, description: "Shape how AI transforms your ideas into detailed prompts." },
-  { to: "/history", label: "History", icon: History, description: "Every experiment, all in one place. Revisit and create again." },
-  { to: "/settings", label: "Settings", icon: Settings2, description: "Your local studio, connected the way you like it." },
+const NAVIGATION = [
+  {
+    label: "Studio",
+    tabs: [
+      { to: "/generate", label: "Generate", icon: Sparkles, description: "Write a prompt, choose a workflow, and generate an image with ComfyUI." },
+      { to: "/chat", label: "Chat", icon: MessageCircle, description: "Talk with the language model connected in Settings." },
+      { to: "/history", label: "History", icon: History, description: "Browse past generations and revisit their prompts and settings." },
+    ],
+  },
+  {
+    label: "Configuration",
+    tabs: [
+      { to: "/templates", label: "Workflows", icon: Workflow, description: "Import ComfyUI workflows and choose which parameters to expose." },
+      { to: "/models", label: "Image models", icon: Box, description: "Manage the prompt guidance Motif uses for each image model." },
+      { to: "/profiles", label: "Enhancement profiles", icon: SlidersHorizontal, description: "Customize how your language model refines and expands prompts." },
+      { to: "/settings", label: "Settings", icon: Settings2, description: "Connect ComfyUI and configure your language model providers." },
+    ],
+  },
 ];
+
+const tabs = NAVIGATION.flatMap(group => group.tabs);
 
 export default function App() {
   const { pathname } = useLocation();
-  const current = TABS.find(tab => tab.to === pathname) ?? TABS[0];
+  const current = tabs.find(tab => tab.to === pathname) ?? tabs[0];
+  const isGenerate = current.to === "/generate";
   const pending = useSyncExternalStore(activity.subscribe, activity.getSnapshot);
+
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content">Skip to content</a>
       <aside className="sidebar">
-        <NavLink to="/generate" className="brand"><span className="brand-mark"><Aperture size={26} /></span><span>motif<span className="brand-dot">.</span></span></NavLink>
-        <div className="workspace-label">PERSONAL WORKSPACE</div>
+        <NavLink to="/generate" className="brand" aria-label="Motif home">
+          <span className="brand-mark"><Aperture size={23} strokeWidth={1.5} aria-hidden="true" /></span>
+          <span>motif<span className="brand-dot">.</span></span>
+        </NavLink>
         <nav aria-label="Main navigation">
-          {TABS.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} className={({ isActive }) => `${isActive ? "active" : ""} ${to === "/settings" ? "settings-link" : ""}`}>
-            <Icon size={18} /><span>{label}</span>{to === pathname && <span className="nav-dot" />}
-          </NavLink>)}
+          {NAVIGATION.map(group => (
+            <div className="nav-group" key={group.label}>
+              <p className="nav-label">{group.label}</p>
+              {group.tabs.map(({ to, label, icon: Icon }) => (
+                <NavLink key={to} to={to}>
+                  <Icon size={17} strokeWidth={1.7} aria-hidden="true" />
+                  <span>{label}</span>
+                </NavLink>
+              ))}
+            </div>
+          ))}
         </nav>
-        <div className="sidebar-note"><Layers3 size={19} /><strong>A little idea. Endless possibilities.</strong><p>Your creative space for prompt-driven image generation.</p><NavLink to="/templates">Manage workflows <ArrowUpRight size={14} /></NavLink></div>
-        <div className="local-workspace"><span className="avatar">M</span><div><strong>My workspace</strong><small>Local · Single user</small></div><span className="local-dot" /></div>
+        <div className="sidebar-bottom">
+          <span className="brand-mark"><span className="local-dot" /></span>
+          <div><strong>Local workspace</strong><small>Single user</small></div>
+        </div>
       </aside>
       <div className="app-content">
-        <header className="topbar"><div><span>Workspace</span><ChevronRight size={14} /><strong>{current.label}</strong></div><span className="request-status" role="status">{pending ? <><LoaderCircle size={14} className="animate-spin" /> Working…</> : <><span className="local-dot" /> Local workspace</>}</span></header>
-        <main>
-          <div className="page-heading"><div><div className="eyebrow">YOUR CREATIVE STUDIO</div><h1>{current.label === "Generate" ? "Let’s create something." : current.label}</h1><p>{current.description}</p></div><span className="studio-badge"><Aperture size={15} /> Motif studio</span></div>
+        <header className="topbar">
+          <div className="breadcrumb"><span>Workspace</span><ChevronRight size={13} aria-hidden="true" /><strong>{current.label}</strong></div>
+          <Badge className="request-status" role="status">
+            {pending ? <><LoaderCircle size={13} className="animate-spin" aria-hidden="true" /> Working…</> : <><span className="local-dot" /> Idle</>}
+          </Badge>
+        </header>
+        <main id="main-content" tabIndex={-1}>
+          <div className={isGenerate ? "page-heading studio-hero" : "page-heading"}>
+            <div>
+              <h1>{isGenerate ? <>Image <em>studio</em></> : current.label}</h1>
+              <p>{current.description}</p>
+              {isGenerate && <Button asChild size="sm"><NavLink to="/history">View history <ArrowUpRight aria-hidden="true" /></NavLink></Button>}
+            </div>
+          </div>
           <Routes>
             <Route path="/" element={<Navigate to="/generate" replace />} />
             <Route path="/generate" element={<GenerateView />} />
@@ -54,10 +94,9 @@ export default function App() {
             <Route path="/settings" element={<SettingsView />} />
             <Route path="*" element={<Navigate to="/generate" replace />} />
           </Routes>
-          <footer>Made for the ideas you haven’t had yet.<span>Motif · Your local image studio</span></footer>
         </main>
       </div>
-      <Toaster richColors closeButton position="bottom-right" />
+      <Toaster theme="dark" richColors closeButton position="bottom-right" />
     </div>
   );
 }

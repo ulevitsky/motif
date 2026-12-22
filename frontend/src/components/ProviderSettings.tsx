@@ -1,3 +1,4 @@
+import { NativeSelect } from "./ui/native-select";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { useEffect, useState } from "react";
@@ -34,9 +35,9 @@ export default function ProviderSettings() {
   }
   return <fieldset disabled={busy}>
     <legend>Enhancement provider capabilities</legend>
-    <label>Provider<select value={id} onChange={e => {
+    <label>Provider<NativeSelect value={id} onChange={e => {
       setId(e.target.value); const p = providers.find(p => p.id === e.target.value); setDraft(p ?? empty);
-    }}>{providers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+    }}>{providers.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect></label>
     <Button onClick={() => { setId(crypto.randomUUID()); setDraft({ ...empty, name: "New provider" }); }}>Add another compatible provider</Button>
     <label>Display name<Input value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} /></label>
     {id !== "default" && <>
@@ -44,17 +45,17 @@ export default function ProviderSettings() {
       <label>Default enhancing model<Input value={draft.model} onChange={e => setDraft({ ...draft, model: e.target.value })} /></label>
       <label>API key (leave blank to keep saved key)<Input type="password" value={draft.api_key ?? ""} onChange={e => setDraft({ ...draft, api_key: e.target.value || undefined })} /></label>
     </>}
-    <label>Structured output<select value={draft.response_format} onChange={e => setDraft({ ...draft, response_format: e.target.value as Draft["response_format"] })}>
+    <label>Structured output<NativeSelect value={draft.response_format} onChange={e => setDraft({ ...draft, response_format: e.target.value as Draft["response_format"] })}>
       <option value="json_schema">JSON schema</option><option value="json_object">JSON object</option><option value="none">Prompt-only JSON</option>
-    </select></label>
+    </NativeSelect></label>
     <p>Supported inference parameters</p>
     {(["temperature", "max_output_tokens", "top_p", "seed"] as const).map(key => <label className="inline-choice" key={key}>
       <Input type="checkbox" checked={draft.supported_parameters.includes(key)} onChange={e => setDraft({ ...draft,
         supported_parameters: e.target.checked ? [...draft.supported_parameters, key] : draft.supported_parameters.filter(k => k !== key) })} />{key}
     </label>)}
-    <label>Output token parameter<select value={draft.token_parameter} onChange={e => setDraft({ ...draft, token_parameter: e.target.value as Draft["token_parameter"] })}>
+    <label>Output token parameter<NativeSelect value={draft.token_parameter} onChange={e => setDraft({ ...draft, token_parameter: e.target.value as Draft["token_parameter"] })}>
       <option value="max_tokens">max_tokens</option><option value="max_completion_tokens">max_completion_tokens</option>
-    </select></label>
+    </NativeSelect></label>
     <Button onClick={save}>Save provider configuration</Button>
     {message && <p role="status">{message}</p>}
   </fieldset>;
