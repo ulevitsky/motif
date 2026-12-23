@@ -1,6 +1,13 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@font-face {
+  font-family: "Instrument Serif";
+  src: url("./assets/fonts/instrument-serif.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
 :root {
   color-scheme: dark;
   font-family: system-ui, sans-serif;
@@ -49,7 +56,38 @@ a:not([data-slot=button]):hover { text-decoration: underline; }
 button, summary { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
-.app { height: 100dvh; }
+.app { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100dvh; }
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 50px;
+  padding-inline: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 400 34px/.8 "Instrument Serif", Georgia, serif;
+  letter-spacing: -.04em;
+}
+.app-brand-mark {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  place-items: center;
+  border: 1px solid #634339;
+  border-radius: 9px;
+  background: #30211e;
+  color: #f6a97c;
+}
+.app-brand-dot { color: #f6a97c; }
+.app-header-actions { display: flex; align-items: center; gap: 8px; }
+.app-header-actions .request-status { display: flex; color: var(--muted-foreground); }
+.app-header-actions .add-panel { margin: 0; }
 
 .motif-toaster[data-sonner-theme][data-sonner-toaster] {
   --normal-bg: #282828;
@@ -119,6 +157,7 @@ main:focus { outline-offset: -2px; }
   padding-inline: 0 4px;
   border-bottom: 1px solid var(--border);
 }
+.workspace-dock .dv-tabs-and-actions-container:not(:has(.dv-tab)) { display: none; }
 .workspace-dock .dv-tabs-container > .dv-tab {
   padding: 0 8px;
   border: 0;
@@ -134,9 +173,6 @@ main:focus { outline-offset: -2px; }
   padding: 10px 12px 14px;
   container-type: inline-size;
 }
-.workspace-header-actions { display: flex; align-items: center; gap: 6px; height: 100%; }
-.workspace-header-actions .request-status { display: flex; color: var(--muted-foreground); }
-.workspace-header-actions .add-panel { height: 28px; margin: 0; padding-inline: 7px; }
 .panel-menu {
   z-index: 30;
   min-width: 176px;
