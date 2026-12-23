@@ -9,12 +9,11 @@ import {
   type DockviewApi,
   type DockviewPanelApi,
   type DockviewReadyEvent,
-  type IDockviewHeaderActionsProps,
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
   type SerializedDockview,
 } from "dockview-react";
-import { LoaderCircle, Plus } from "lucide-react";
+import { Aperture, LoaderCircle, Plus } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { Button } from "./components/ui/button";
 import { activity } from "./lib/activity";
@@ -123,45 +122,52 @@ function WorkspaceTab(props: IDockviewPanelHeaderProps) {
   return <DockviewDefaultTab {...props} closeActionOverride={() => closePanel(props.api, dirty?.current ?? false)} />;
 }
 
-function WorkspaceHeader({ containerApi, group, isGroupActive }: IDockviewHeaderActionsProps) {
+function AppHeader({ dock }: { dock?: DockviewApi }) {
   const pending = useSyncExternalStore(activity.subscribe, activity.getSnapshot);
   const selected = useRef(false);
 
   return (
-    <div className="workspace-header-actions">
-      {pending > 0 && isGroupActive && <span className="request-status" role="status">
-        <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />
-        <span className="sr-only">Working…</span>
-      </span>}
-      <DropdownMenu.Root>
-        <DropdownMenu.Trigger asChild>
-          <Button variant="ghost" size="sm" className="add-panel"><Plus aria-hidden="true" /> Add Panel</Button>
-        </DropdownMenu.Trigger>
-        <DropdownMenu.Portal>
-          <DropdownMenu.Content
-            className="panel-menu"
-            align="end"
-            sideOffset={4}
-            collisionPadding={8}
-            onCloseAutoFocus={event => {
-              if (!selected.current) return;
-              event.preventDefault();
-              containerApi.focus();
-              selected.current = false;
-            }}
-          >
-            {panelIds.map(id => (
-              <DropdownMenu.Item key={id} className="panel-menu-item" onSelect={() => {
-                selected.current = true;
-                openPanel(containerApi, id, group);
-              }}>
-                {panels[id].title}
-              </DropdownMenu.Item>
-            ))}
-          </DropdownMenu.Content>
-        </DropdownMenu.Portal>
-      </DropdownMenu.Root>
-    </div>
+    <header className="app-header">
+      <div className="app-brand">
+        <span className="app-brand-mark"><Aperture size={19} strokeWidth={1.5} aria-hidden="true" /></span>
+        <span>motif<span className="app-brand-dot">.</span></span>
+      </div>
+      <div className="app-header-actions">
+        {pending > 0 && <span className="request-status" role="status">
+          <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />
+          <span className="sr-only">Working…</span>
+        </span>}
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <Button size="sm" className="add-panel" disabled={!dock}><Plus aria-hidden="true" /> Add Panel</Button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content
+              className="panel-menu"
+              align="end"
+              sideOffset={4}
+              collisionPadding={8}
+              onCloseAutoFocus={event => {
+                if (!selected.current || !dock) return;
+                event.preventDefault();
+                dock.focus();
+                selected.current = false;
+              }}
+            >
+              {panelIds.map(id => (
+                <DropdownMenu.Item key={id} className="panel-menu-item" onSelect={() => {
+                  if (!dock) return;
+                  selected.current = true;
+                  openPanel(dock, id);
+                }}>
+                  {panels[id].title}
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+      </div>
+    </header>
   );
 }
 
@@ -230,6 +236,7 @@ export default function App() {
     <settingsDirtyContext.Provider value={settingsDirty}>
       <div className="app">
         <a className="skip-link" href="#main-content">Skip to content</a>
+        <AppHeader dock={dock} />
         <main id="main-content" aria-label="Motif workspace" tabIndex={-1} onKeyDownCapture={event => {
           if (!settingsDirty.current || (event.key !== "Delete" && event.key !== "Backspace")) return;
           if (!(event.target instanceof HTMLElement) || event.target.dataset.tabPanelId !== settingsPath) return;
@@ -244,15 +251,14 @@ export default function App() {
             theme={themeAbyss}
             components={components}
             defaultTabComponent={WorkspaceTab}
-            rightHeaderActionsComponent={WorkspaceHeader}
             watermarkComponent={BlankWorkspace}
             noPanelsOverlay="emptyGroup"
             onReady={initialize}
             disableFloatingGroups
           />
         </main>
-        <Toaster className="motif-toaster" theme="dark" closeButton position="bottom-right" />
       </div>
+      <Toaster className="motif-toaster" theme="dark" closeButton position="bottom-right" />
     </settingsDirtyContext.Provider>
   );
 }
