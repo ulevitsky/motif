@@ -11,6 +11,8 @@ services:
       # MOTIF_LLM_BASE_URL:
       # MOTIF_LLM_API_KEY:
       # MOTIF_LLM_MODEL:
+      MOTIF_ATOMIC_SESSIONS_URL: ${MOTIF_ATOMIC_SESSIONS_URL:-}
+      MOTIF_ATOMIC_SESSIONS_TOKEN: ${MOTIF_ATOMIC_SESSIONS_TOKEN:-}
     extra_hosts:
       - "host.docker.internal:host-gateway"
 

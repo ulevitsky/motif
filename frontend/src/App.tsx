@@ -16,6 +16,7 @@ import {
 import { Aperture, LoaderCircle, Plus } from "lucide-react";
 import { toast, Toaster } from "sonner";
 import { Button } from "./components/ui/button";
+import { LLMIndicator } from "./components/LLMIndicator";
 import { activity } from "./lib/activity";
 import ChatView from "./views/ChatView";
 import GenerateView from "./views/GenerateView";
@@ -133,6 +134,7 @@ function AppHeader({ dock }: { dock?: DockviewApi }) {
         <span>motif<span className="app-brand-dot">.</span></span>
       </div>
       <div className="app-header-actions">
+        <LLMIndicator />
         {pending > 0 && <span className="request-status" role="status">
           <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />
           <span className="sr-only">Working…</span>

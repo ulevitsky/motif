@@ -33,6 +33,14 @@ line; **New chat** starts over. The conversation is kept only in your browser: i
 reloading the page, but it is not stored in Motif's database. Each request sends the most
 recent 200 messages.
 
+The header LED checks the configured LLM model every 15 seconds. It is green for GPU,
+amber for CPU, and red when the model is unavailable. To enable device reporting,
+set `MOTIF_ATOMIC_SESSIONS_URL` to the same Atomic instance’s authenticated sessions
+endpoint reachable from the Motif backend (`/api/core/sessions` on the Atomic Server
+admin listener, or `/atomic/v1/sessions` on the Atomic Chat core control listener). Set
+`MOTIF_ATOMIC_SESSIONS_TOKEN` to that listener’s bearer token in the Motif backend
+environment. The LED is gray when the model is online and its device is unknown.
+
 ## Prompt enhancement
 
 Use **Enhance prompts** in the Generate editor (the old Pairs library is merged in

@@ -8,6 +8,7 @@ import type {
   GenerationRecord,
   InputImage,
   LLMPair,
+  LLMStatus,
   PairDetail,
   PairSummary,
   Settings,
@@ -83,6 +84,7 @@ export const api = {
   enhance: (input: EnhanceInput) => req<EnhancementReview>("/enhancement/run", { method: "POST", body: JSON.stringify(input) }),
   acceptEnhancement: (input: AcceptEnhancement) => req<AcceptedEnhancement>("/enhancement/accept", { method: "POST", body: JSON.stringify(input) }),
   getSettings: () => req<Settings>("/settings"),
+  getLLMStatus: (signal: AbortSignal) => req<LLMStatus>("/settings/llm-status", { signal, cache: "no-store" }),
   saveSettings: (patch: {
     comfyui_url?: string;
     llm?: Partial<{ base_url: string; api_key: string; model: string; name: string; response_format: string; supported_parameters: string[]; token_parameter: string }>;

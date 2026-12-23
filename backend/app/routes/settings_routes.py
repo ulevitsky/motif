@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from typing import Literal
 from app.enhancement_providers import ProviderConfig
@@ -8,6 +8,7 @@ from app.comfy import ComfyClient
 from app.db import get_session
 from app.deps import get_comfy, get_llm
 from app.llm import LLMClient
+from app.llm_status import LLMStatus, get_llm_status
 from app.settings_svc import get_doc, masked, save_settings
 
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -39,6 +40,13 @@ async def update_settings(body: SettingsIn, session: AsyncSession = Depends(get_
     if body.llm_providers is not None and "default" in body.llm_providers:
         raise HTTPException(422, "default is reserved for the main LLM settings")
     return masked(await save_settings(session, body.model_dump()))
+
+
+@router.get("/llm-status")
+async def llm_status(response: Response, session: AsyncSession = Depends(get_session)) -> LLMStatus:
+    response.headers["Cache-Control"] = "no-store"
+    doc = await get_doc(session)
+    return await get_llm_status(doc.get("llm") or {})
 
 
 class ComfyTestIn(BaseModel):
