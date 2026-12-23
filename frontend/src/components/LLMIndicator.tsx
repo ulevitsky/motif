@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import type { LLMStatus } from "../types";
 
-const labels = { gpu: "GPU", cpu: "CPU", offline: "Offline", unknown: "Unknown", checking: "Checking…" };
+const labels = { gpu: "GPU", cpu: "CPU", offline: "offline", unknown: "unknown", checking: "checking…" };
 
 export function LLMIndicator() {
   const [status, setStatus] = useState<LLMStatus | null>(null);

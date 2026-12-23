@@ -203,7 +203,7 @@ export default function GenerateView({ visibility, onOpenWorkflows }: { visibili
         {detail && Object.keys(detail.slot_map.params).length > 0 && (
           <div className="generate-fields parameters">
             {Object.entries(detail.slot_map.params).map(([name, p]) => (
-              <label key={name}>{name.replaceAll("_", " ")}
+              <label key={name}>{name.replaceAll("_", " ").replace(/^./, letter => letter.toUpperCase())}
                 <Input type={p.type === "int" || p.type === "float" ? "number" : "text"} step={p.type === "float" ? "any" : "1"} value={paramValues[name] ?? ""} placeholder={name === "seed" ? "Random" : String(p.default ?? "Default")} onChange={e => setParamValues({ ...paramValues, [name]: e.target.value })} />
               </label>
             ))}
