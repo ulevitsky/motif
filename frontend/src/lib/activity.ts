@@ -13,6 +13,7 @@ function update(delta: number) {
 }
 
 export function trackRequest(path: string, method: string) {
+  if (method === "GET" && path === "/settings/llm-status") return () => {};
   // Job polling has its own persistent status card.
   const silent = method === "GET" && /^\/generations\/\d+$/.test(path);
   const mutation = method !== "GET";

@@ -1,3 +1,8 @@
+export interface LLMStatus {
+  state: "gpu" | "cpu" | "offline" | "unknown";
+  detail: string;
+}
+
 export interface LLMSettings {
   base_url: string;
   model: string;
