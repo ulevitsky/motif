@@ -210,7 +210,7 @@ summary { font-size: .85rem; font-weight: 550; }
 details { padding: 6px 0; }
 ul { padding-left: 18px; list-style: disc; }
 
-.generate-layout { display: grid; grid-template-columns: minmax(0, 720px); column-gap: 28px; align-items: start; }
+.generate-layout { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 28px; align-items: start; }
 .generate-layout:has(.generation-result) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 .prompt-editor { display: grid; gap: 16px; min-width: 0; }
 .prompt-editor label, .prompt-editor p { margin: 0; }
@@ -274,11 +274,10 @@ th { color: var(--muted-foreground); text-align: left; }
 th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
 td .ui-input { min-width: 7rem; }
 
-.chat-view { max-width: 780px; }
 .chat-actions { display: flex; justify-content: flex-end; }
 .chat-actions .ui-button { margin: 0; }
 .chat-thread { display: grid; align-content: start; min-height: 60px; gap: 12px; padding: 12px 0; }
-.chat-message { justify-self: start; max-width: min(100%, 72ch); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-message { justify-self: start; max-width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-message.user { justify-self: end; padding: 8px 12px; border-radius: 6px; background: var(--secondary); }
 .chat-who { display: block; color: var(--muted-foreground); font-size: .75rem; }
 .chat-thinking { display: flex; align-items: center; gap: 6px; }
