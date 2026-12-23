@@ -22,7 +22,6 @@
   --input: #505050;
   --ring: #c9c9c9;
   --destructive: #f0a6a6;
-  --gutter: clamp(16px, 4vw, 36px);
 }
 
 @theme inline {
@@ -51,9 +50,6 @@ button, summary { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 .app { height: 100dvh; }
-.brand { display: flex; align-items: center; height: 100%; padding-inline: 8px 12px; font-weight: 650; }
-.request-status { display: flex; align-items: center; height: 100%; color: var(--muted-foreground); }
-.request-status:has(svg) { padding-inline: 6px; }
 
 .motif-toaster[data-sonner-theme][data-sonner-toaster] {
   --normal-bg: #282828;
@@ -112,27 +108,50 @@ main:focus { outline-offset: -2px; }
   --dv-inactivegroup-hiddenpanel-tab-color: var(--muted-foreground);
   --dv-tab-divider-color: var(--border);
   --dv-icon-hover-background-color: var(--accent);
-  --dv-tabs-and-actions-container-height: 43px;
+  --dv-tabs-and-actions-container-height: 36px;
   --dv-tabs-and-actions-container-font-size: 13px;
   --dv-drag-over-background-color: #ffffff15;
+  --dv-separator-border: var(--border);
+  --dv-sash-color: var(--border);
+  --dv-active-sash-color: var(--muted-foreground);
 }
 .workspace-dock .dv-tabs-and-actions-container {
-  padding-inline: calc(var(--gutter) - 12px) 8px;
+  padding-inline: 0 4px;
   border-bottom: 1px solid var(--border);
 }
 .workspace-dock .dv-tabs-container > .dv-tab {
-  padding: 0 12px;
+  padding: 0 8px;
   border: 0;
   border-bottom: 2px solid transparent;
 }
-.workspace-dock .dv-tabs-container > .dv-tab[aria-selected=true] { border-bottom-color: var(--foreground); }
+.workspace-dock .dv-tabs-container > .dv-tab[aria-selected=true] { border-bottom-color: var(--muted-foreground); }
+.workspace-dock .dv-active-group .dv-tab[aria-selected=true] { border-bottom-color: var(--foreground); }
 .workspace-dock .dv-tabs-container > .dv-tab:hover { background: var(--muted); }
 .workspace-dock .dv-tab:focus-visible::after { outline-color: var(--ring) !important; }
-.workspace-dock .dv-default-tab-content { margin: 0; }
-.workspace-scroll { height: 100%; overflow: auto; scrollbar-gutter: stable; }
-.workspace-page { max-width: 1180px; margin-inline: auto; padding: 30px var(--gutter) 48px; }
+.workspace-panel {
+  height: 100%;
+  overflow: auto;
+  padding: 10px 12px 14px;
+  container-type: inline-size;
+}
+.workspace-header-actions { display: flex; align-items: center; gap: 6px; height: 100%; }
+.workspace-header-actions .request-status { display: flex; color: var(--muted-foreground); }
+.workspace-header-actions .add-panel { height: 28px; margin: 0; padding-inline: 7px; }
+.panel-menu {
+  z-index: 30;
+  min-width: 176px;
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 4px 16px #0005;
+}
+.panel-menu-item { padding: 5px 8px; border-radius: 3px; outline: none; cursor: pointer; font-size: .8rem; }
+.panel-menu-item[data-highlighted] { background: var(--accent); }
 
-h1 { margin: 0 0 24px; font-size: 1.65rem; font-weight: 650; letter-spacing: -.025em; line-height: 1.2; }
 h2, h3, h4 { margin: 0 0 12px; font-weight: 650; line-height: 1.35; }
 h2 { font-size: 1rem; }
 h3, h4 { font-size: .9rem; }
@@ -198,7 +217,7 @@ ul { padding-left: 18px; list-style: disc; }
 .generate-fields { display: flex; align-items: start; flex-wrap: wrap; gap: 12px; }
 .generate-fields > div, .parameters > label { flex: 1 1 160px; min-width: 0; }
 .parameters > label { text-transform: capitalize; }
-.field-link { display: inline-block; margin-top: 6px; font-size: .8rem; text-decoration: underline; }
+.ui-button.field-link { margin-top: 6px; padding-inline: 0; text-decoration: underline; text-underline-offset: 3px; }
 .positive-prompt { min-height: 140px; }
 .negative-prompt { min-height: 64px; }
 .generate-action { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
@@ -267,8 +286,7 @@ td .ui-input { min-width: 7rem; }
 .chat-composer .ui-textarea { flex: 1; min-height: 40px; max-height: 30dvh; margin: 0; field-sizing: content; resize: none; }
 .chat-composer .ui-button { min-height: 40px; margin: 0; }
 
-@media (max-width: 680px) {
-  .workspace-page { padding-top: 22px; }
+@container (max-width: 640px) {
   .generate-layout:has(.generation-result), .workflows-view, .models-view, .settings-view { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {

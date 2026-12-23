@@ -1,5 +1,4 @@
 import { ChevronDown } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
 import { Textarea } from "../components/ui/textarea";
 import { NativeSelect } from "../components/ui/native-select";
 import { Input } from "../components/ui/input";
@@ -11,8 +10,7 @@ import type { EnhancementMetadata } from "../types";
 import EnhancementPanel from "../components/EnhancementPanel";
 import JobCard from "../components/JobCard";
 
-export default function GenerateView() {
-  const active = useLocation().pathname === "/generate";
+export default function GenerateView({ visibility, onOpenWorkflows }: { visibility: "active" | "visible" | "hidden"; onOpenWorkflows: () => void }) {
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
   const [templateId, setTemplateId] = useState<number | null>(null);
   const [detail, setDetail] = useState<TemplateDetail | null>(null);
@@ -37,7 +35,7 @@ export default function GenerateView() {
   const [loadingPair, setLoadingPair] = useState(false);
 
   useEffect(() => {
-    if (!active) return;
+    if (visibility === "hidden") return;
     let cancelled = false;
     api.listTemplates().then(templates => {
       if (!cancelled) setTemplates(templates);
@@ -48,7 +46,7 @@ export default function GenerateView() {
       if (!cancelled) setPairs(pairs);
     }).catch(() => {});
     return () => { cancelled = true; };
-  }, [active]);
+  }, [visibility]);
 
   useEffect(() => {
     if (templateId == null) {
@@ -182,7 +180,7 @@ export default function GenerateView() {
               <option value="">Select a workflow</option>
               {templates.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
             </NativeSelect>
-            {templates.length === 0 && <Link className="field-link" to="/templates">Import a workflow</Link>}
+            {templates.length === 0 && <Button variant="ghost" size="sm" className="field-link" onClick={onOpenWorkflows}>Import a workflow</Button>}
           </div>
           {(pairs.length > 0 || pairId != null) && <div>
             <label htmlFor="saved-prompt">Saved prompt</label>

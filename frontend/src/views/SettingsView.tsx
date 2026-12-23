@@ -1,14 +1,13 @@
 import { Input } from "../components/ui/input";
 import { Button } from "../components/ui/button";
-import { useEffect, useState } from "react";
-import { useBlocker, useBeforeUnload } from "react-router-dom";
-import { toast } from "sonner";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { useBeforeUnload } from "react-router-dom";
 import { api } from "../api";
 import type { APIResult, Settings } from "../types";
 
 import ProviderSettings from "../components/ProviderSettings";
 
-export default function SettingsView() {
+export default function SettingsView({ reportDirty }: { reportDirty: (dirty: boolean) => void }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [comfyUrl, setComfyUrl] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
@@ -38,24 +37,10 @@ export default function SettingsView() {
     if (dirty) { e.preventDefault(); e.returnValue = ""; }
   });
 
-  const blocker = useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
-  useEffect(() => {
-    if (blocker.state !== "blocked") return;
-    toast("Unsaved settings changes", {
-      id: "settings-unsaved",
-      description: "Leaving now discards your settings edits.",
-      action: {
-        label: "Leave anyway",
-        onClick: () => {
-          toast.dismiss("settings-unsaved");
-          blocker.proceed?.();
-        },
-      },
-      duration: 8000,
-      onDismiss: () => blocker.reset?.(), // closing the toast = stay and keep edits
-      onAutoClose: () => blocker.reset?.(),
-    });
-  }, [blocker.state, blocker.location?.pathname, dirty]);
+  useLayoutEffect(() => {
+    reportDirty(dirty);
+    return () => reportDirty(false);
+  }, [dirty, reportDirty]);
 
   async function save() {
     setBusy(true);

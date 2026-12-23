@@ -1,16 +1,22 @@
-import { useLayoutEffect, useState, useSyncExternalStore } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { RefObject } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
 import {
   DockviewDefaultTab,
   DockviewReact,
   themeAbyss,
   type DockviewApi,
+  type DockviewPanelApi,
   type DockviewReadyEvent,
+  type IDockviewHeaderActionsProps,
   type IDockviewPanelHeaderProps,
   type IDockviewPanelProps,
+  type SerializedDockview,
 } from "dockview-react";
-import { LoaderCircle } from "lucide-react";
-import { Toaster } from "sonner";
+import { LoaderCircle, Plus } from "lucide-react";
+import { toast, Toaster } from "sonner";
+import { Button } from "./components/ui/button";
 import { activity } from "./lib/activity";
 import ChatView from "./views/ChatView";
 import GenerateView from "./views/GenerateView";
@@ -20,121 +26,233 @@ import TemplatesView from "./views/TemplatesView";
 import ModelsView from "./views/ModelsView";
 import ProfilesView from "./views/ProfilesView";
 
-const tabs = [
-  { path: "/generate", title: "Generate", View: GenerateView },
-  { path: "/history", title: "History", View: HistoryView },
-  { path: "/chat", title: "Chat", View: ChatView },
-  { path: "/templates", title: "Workflows", View: TemplatesView },
-  { path: "/models", title: "Image models", View: ModelsView },
-  { path: "/profiles", title: "Enhancement profiles", View: ProfilesView },
-  { path: "/settings", title: "Settings", View: SettingsView },
-];
+const layoutKey = "motif.workspace.v1";
+const settingsPath = "/settings";
+const settingsToastId = "settings-unsaved";
+const settingsDirtyContext = createContext<RefObject<boolean> | null>(null);
 
-const generatePath = tabs[0].path;
+function usePanelVisibility(api: DockviewPanelApi) {
+  const subscribe = useCallback((notify: () => void) => {
+    const active = api.onDidActiveChange(notify);
+    const visible = api.onDidVisibilityChange(notify);
+    return () => {
+      active.dispose();
+      visible.dispose();
+    };
+  }, [api]);
+  return useSyncExternalStore(subscribe, () => api.isActive ? "active" : api.isVisible ? "visible" : "hidden");
+}
 
-function WorkspacePanel({ api }: IDockviewPanelProps) {
-  const { pathname } = useLocation();
-  const tab = tabs.find(tab => tab.path === api.id);
-  if (!tab) return null;
+function GeneratePanel({ api, containerApi }: IDockviewPanelProps) {
+  const visibility = usePanelVisibility(api);
+  return <GenerateView visibility={visibility} onOpenWorkflows={() => openPanel(containerApi, "/templates", api.group)} />;
+}
 
-  const active = pathname === tab.path;
-  // Keep the composer and its running generation alive while other tabs are open.
-  if (!active && tab.path !== generatePath) return null;
+function ChatPanel({ api, containerApi }: IDockviewPanelProps) {
+  const visibility = usePanelVisibility(api);
+  return <ChatView visibility={visibility} onOpenSettings={() => openPanel(containerApi, settingsPath, api.group)} />;
+}
 
+function HistoryPanel({ api }: IDockviewPanelProps) {
+  const visibility = usePanelVisibility(api);
+  return <HistoryView visibility={visibility} />;
+}
+
+function SettingsPanel() {
+  const dirtyRef = useContext(settingsDirtyContext);
+  const reportDirty = useCallback((value: boolean) => {
+    if (dirtyRef) dirtyRef.current = value;
+    if (!value) toast.dismiss(settingsToastId);
+  }, [dirtyRef]);
+  return <SettingsView reportDirty={reportDirty} />;
+}
+
+const panels = {
+  "/generate": { title: "Generate", View: GeneratePanel },
+  "/history": { title: "History", View: HistoryPanel },
+  "/chat": { title: "Chat", View: ChatPanel },
+  "/templates": { title: "Workflows", View: TemplatesView },
+  "/models": { title: "Image models", View: ModelsView },
+  "/profiles": { title: "Enhancement profiles", View: ProfilesView },
+  [settingsPath]: { title: "Settings", View: SettingsPanel },
+};
+
+type PanelId = keyof typeof panels;
+const panelIds = Object.keys(panels) as PanelId[];
+
+function isPanelId(id: string): id is PanelId {
+  return Object.hasOwn(panels, id);
+}
+
+function openPanel(dock: DockviewApi, id: PanelId, group = dock.activeGroup) {
+  const panel = dock.getPanel(id) ?? dock.addPanel({
+    id,
+    title: panels[id].title,
+    component: "workspace",
+    position: group ? { referenceGroup: group, direction: "within" } : undefined,
+  });
+  panel.api.setActive();
+}
+
+function WorkspacePanel(props: IDockviewPanelProps) {
+  if (!isPanelId(props.api.id)) return null;
+  const { title, View } = panels[props.api.id];
   return (
-    <div className="workspace-scroll">
-      <div className="workspace-page">
-        <h1>{tab.title}</h1>
-        <tab.View />
-      </div>
+    <div className="workspace-panel">
+      <h1 className="sr-only">{title}</h1>
+      <View {...props} />
     </div>
   );
 }
 
+function closePanel(api: DockviewPanelApi, dirty: boolean) {
+  if (api.id !== settingsPath || !dirty) {
+    api.close();
+    return;
+  }
+  toast("Unsaved settings changes", {
+    id: settingsToastId,
+    description: "Closing Settings discards your edits.",
+    action: { label: "Discard changes", onClick: () => api.close() },
+    duration: 8000,
+  });
+}
+
 function WorkspaceTab(props: IDockviewPanelHeaderProps) {
-  return <DockviewDefaultTab {...props} hideClose />;
+  const dirty = useContext(settingsDirtyContext);
+  return <DockviewDefaultTab {...props} closeActionOverride={() => closePanel(props.api, dirty?.current ?? false)} />;
 }
 
-function WorkspaceBrand() {
-  return <Link to={generatePath} className="brand">Motif</Link>;
-}
-
-function WorkspaceActivity() {
+function WorkspaceHeader({ containerApi, group, isGroupActive }: IDockviewHeaderActionsProps) {
   const pending = useSyncExternalStore(activity.subscribe, activity.getSnapshot);
+  const selected = useRef(false);
+
   return (
-    <span className="request-status" role="status">
-      {pending > 0 && <><LoaderCircle size={14} className="animate-spin" aria-hidden="true" /><span className="sr-only">Working…</span></>}
-    </span>
+    <div className="workspace-header-actions">
+      {pending > 0 && isGroupActive && <span className="request-status" role="status">
+        <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />
+        <span className="sr-only">Working…</span>
+      </span>}
+      <DropdownMenu.Root>
+        <DropdownMenu.Trigger asChild>
+          <Button variant="ghost" size="sm" className="add-panel"><Plus aria-hidden="true" /> Add Panel</Button>
+        </DropdownMenu.Trigger>
+        <DropdownMenu.Portal>
+          <DropdownMenu.Content
+            className="panel-menu"
+            align="end"
+            sideOffset={4}
+            collisionPadding={8}
+            onCloseAutoFocus={event => {
+              if (!selected.current) return;
+              event.preventDefault();
+              containerApi.focus();
+              selected.current = false;
+            }}
+          >
+            {panelIds.map(id => (
+              <DropdownMenu.Item key={id} className="panel-menu-item" onSelect={() => {
+                selected.current = true;
+                openPanel(containerApi, id, group);
+              }}>
+                {panels[id].title}
+              </DropdownMenu.Item>
+            ))}
+          </DropdownMenu.Content>
+        </DropdownMenu.Portal>
+      </DropdownMenu.Root>
+    </div>
   );
 }
 
 const components = { workspace: WorkspacePanel };
 
-function Workspace() {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const [dock, setDock] = useState<DockviewApi>();
+function BlankWorkspace() {
+  return null;
+}
 
-  function initialize({ api }: DockviewReadyEvent) {
-    for (const { path, title } of tabs) {
-      api.addPanel({
-        id: path,
-        component: "workspace",
-        title,
-        inactive: path !== pathname,
-        position: path === generatePath ? undefined : { referencePanel: generatePath, direction: "within" },
-      });
+function restoreLayout(dock: DockviewApi) {
+  try {
+    const saved = localStorage.getItem(layoutKey);
+    if (saved) {
+      const layout = JSON.parse(saved) as SerializedDockview;
+      if (Object.values(layout.panels).every(panel => isPanelId(panel.id) && panel.contentComponent === "workspace")) {
+        dock.fromJSON(layout);
+      }
     }
-    api.getPanel(pathname)?.api.setActive();
-    setDock(api);
+  } catch {
+    dock.clear();
   }
-
-  useLayoutEffect(() => {
-    if (!dock) return;
-    const current = dock.getPanel(pathname);
-    current?.api.setActive();
-    const subscription = dock.onDidActivePanelChange(({ panel }) => {
-      if (!panel || panel.id === pathname) return;
-      // The Settings view can block navigation until its edits are resolved.
-      if (pathname === "/settings") current?.api.setActive();
-      void navigate(panel.id);
-    });
-    return () => subscription.dispose();
-  }, [dock, navigate, pathname]);
-
-  return (
-    <div className="app">
-      <a className="skip-link" href="#main-content">Skip to content</a>
-      <main id="main-content" tabIndex={-1} onKeyDownCapture={event => {
-        // These tabs are the workspace's permanent destinations.
-        if (event.target instanceof HTMLElement && event.target.getAttribute("role") === "tab"
-          && (event.key === "Delete" || event.key === "Backspace")) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-      }}>
-        <DockviewReact
-          className="workspace-dock"
-          theme={themeAbyss}
-          components={components}
-          defaultTabComponent={WorkspaceTab}
-          prefixHeaderActionsComponent={WorkspaceBrand}
-          rightHeaderActionsComponent={WorkspaceActivity}
-          onReady={initialize}
-          hideBorders
-          disableFloatingGroups
-          dndEdges={false}
-          onWillDrop={event => {
-            if (event.kind !== "tab" && event.kind !== "header_space") event.preventDefault();
-          }}
-        />
-      </main>
-      <Toaster className="motif-toaster" theme="dark" closeButton position="bottom-right" />
-    </div>
-  );
+  if (!dock.groups.length) dock.addGroup();
 }
 
 export default function App() {
   const { pathname } = useLocation();
-  return tabs.some(tab => tab.path === pathname) ? <Workspace /> : <Navigate to={generatePath} replace />;
+  const navigate = useNavigate();
+  const [dock, setDock] = useState<DockviewApi>();
+  const settingsDirty = useRef(false);
+
+  function initialize({ api }: DockviewReadyEvent) {
+    restoreLayout(api);
+    setDock(api);
+  }
+
+  useEffect(() => {
+    if (!dock) return;
+    let saved = JSON.stringify(dock.toJSON());
+    const saveLayout = () => {
+      try {
+        const next = JSON.stringify(dock.toJSON());
+        if (next === saved) return;
+        localStorage.setItem(layoutKey, next);
+        saved = next;
+      } catch {
+        // Docking still works when browser storage is unavailable.
+      }
+    };
+    const subscription = dock.onDidLayoutChange(saveLayout);
+    window.addEventListener("pagehide", saveLayout);
+    return () => {
+      subscription.dispose();
+      window.removeEventListener("pagehide", saveLayout);
+    };
+  }, [dock]);
+
+  useEffect(() => {
+    if (!dock || pathname === "/") return;
+    // Old panel URLs still work as shortcuts into the workspace.
+    const id = pathname === "/pairs" ? "/generate" : pathname;
+    if (isPanelId(id)) openPanel(dock, id);
+    void navigate("/", { replace: true });
+  }, [dock, navigate, pathname]);
+
+  return (
+    <settingsDirtyContext.Provider value={settingsDirty}>
+      <div className="app">
+        <a className="skip-link" href="#main-content">Skip to content</a>
+        <main id="main-content" aria-label="Motif workspace" tabIndex={-1} onKeyDownCapture={event => {
+          if (!settingsDirty.current || (event.key !== "Delete" && event.key !== "Backspace")) return;
+          if (!(event.target instanceof HTMLElement) || event.target.dataset.tabPanelId !== settingsPath) return;
+          const settings = dock?.getPanel(settingsPath);
+          if (!settings) return;
+          event.preventDefault();
+          event.stopPropagation();
+          closePanel(settings.api, true);
+        }}>
+          <DockviewReact
+            className="workspace-dock"
+            theme={themeAbyss}
+            components={components}
+            defaultTabComponent={WorkspaceTab}
+            rightHeaderActionsComponent={WorkspaceHeader}
+            watermarkComponent={BlankWorkspace}
+            noPanelsOverlay="emptyGroup"
+            onReady={initialize}
+            disableFloatingGroups
+          />
+        </main>
+        <Toaster className="motif-toaster" theme="dark" closeButton position="bottom-right" />
+      </div>
+    </settingsDirtyContext.Provider>
+  );
 }
