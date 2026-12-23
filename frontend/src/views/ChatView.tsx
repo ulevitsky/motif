@@ -79,7 +79,7 @@ export default function ChatView({ visibility, onOpenSettings }: { visibility: "
       </div>
       {error && <p className="err" role="alert">{error}</p>}
       {llmReady === false
-        ? <div><p className="muted">Connect a language model to start chatting.</p><Button onClick={onOpenSettings}>Open Settings</Button></div>
+        ? <div><p className="muted">Connect a language model to start chatting.</p><Button onClick={onOpenSettings}>Open settings</Button></div>
         : <div className="chat-composer">
           <Textarea ref={boxRef} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message…" aria-label="Message for the model"
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />

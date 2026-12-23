@@ -129,19 +129,21 @@ function AppHeader({ dock }: { dock?: DockviewApi }) {
 
   return (
     <header className="app-header">
-      <div className="app-brand">
-        <span className="app-brand-mark"><Aperture size={19} strokeWidth={1.5} aria-hidden="true" /></span>
-        <span>motif<span className="app-brand-dot">.</span></span>
+      <div className="app-header-start">
+        <div className="app-brand">
+          <Aperture size={18} aria-hidden="true" />
+          <span>motif.</span>
+        </div>
+        <LLMIndicator />
       </div>
       <div className="app-header-actions">
-        <LLMIndicator />
         {pending > 0 && <span className="request-status" role="status">
           <LoaderCircle size={13} className="animate-spin" aria-hidden="true" />
           <span className="sr-only">Working…</span>
         </span>}
         <DropdownMenu.Root>
           <DropdownMenu.Trigger asChild>
-            <Button size="sm" className="add-panel" disabled={!dock}><Plus aria-hidden="true" /> Add Panel</Button>
+            <Button size="sm" className="add-panel" disabled={!dock}><Plus aria-hidden="true" /> Add panel</Button>
           </DropdownMenu.Trigger>
           <DropdownMenu.Portal>
             <DropdownMenu.Content
