@@ -68,7 +68,7 @@ export default function ChatView({ visibility, onOpenSettings }: { visibility: "
   }
 
   return (
-    <div className="chat-view">
+    <div>
       <div className="chat-actions">
         <Button variant="outline" size="sm" onClick={() => { setMessages([]); setError(""); }} disabled={streaming} aria-label="Clear the conversation and start a new chat">New chat</Button>
       </div>
