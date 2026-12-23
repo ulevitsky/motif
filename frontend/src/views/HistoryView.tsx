@@ -7,7 +7,7 @@ import JobCard from "../components/JobCard";
 
 const STATUSES = ["queued", "running", "done", "error", "lost"];
 
-export default function HistoryView() {
+export default function HistoryView({ visibility }: { visibility: "active" | "visible" | "hidden" }) {
   const [generations, setGenerations] = useState<GenerationRecord[]>([]);
   const [pairs, setPairs] = useState<PairSummary[]>([]);
   const [templates, setTemplates] = useState<TemplateSummary[]>([]);
@@ -38,13 +38,14 @@ export default function HistoryView() {
   }, [pairId, templateId, status]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (visibility !== "hidden") void load();
+  }, [visibility, load]);
 
   useEffect(() => {
+    if (visibility === "hidden") return;
     api.listPairs().then(setPairs).catch(() => {});
     api.listTemplates().then(setTemplates).catch(() => {});
-  }, []);
+  }, [visibility]);
 
   async function rerun(id: number) {
     setMessage("");

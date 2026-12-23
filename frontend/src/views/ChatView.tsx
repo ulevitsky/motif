@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "../components/ui/button";
 import { Textarea } from "../components/ui/textarea";
@@ -22,7 +21,7 @@ function loadChat(): ChatMessage[] {
   } catch { return []; }
 }
 
-export default function ChatView() {
+export default function ChatView({ visibility, onOpenSettings }: { visibility: "active" | "visible" | "hidden"; onOpenSettings: () => void }) {
   const [messages, setMessages] = useState<ChatMessage[]>(loadChat);
   const [draft, setDraft] = useState("");
   const [streaming, setStreaming] = useState(false);
@@ -31,10 +30,11 @@ export default function ChatView() {
   const boxRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
+    if (visibility === "hidden") return;
     let on = true;
     api.getSettings().then((s) => { if (on) setLlmReady(Boolean(s.llm.base_url && s.llm.model)); }).catch(() => { if (on) setLlmReady(false); });
     return () => { on = false; };
-  }, []);
+  }, [visibility]);
 
   useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(messages.map(({ role, content }) => ({ role, content })))); }, [messages]);
 
@@ -79,7 +79,7 @@ export default function ChatView() {
       </div>
       {error && <p className="err" role="alert">{error}</p>}
       {llmReady === false
-        ? <p className="muted">Connect a language model in <Link to="/settings">Settings</Link> to start chatting.</p>
+        ? <div><p className="muted">Connect a language model to start chatting.</p><Button onClick={onOpenSettings}>Open Settings</Button></div>
         : <div className="chat-composer">
           <Textarea ref={boxRef} value={draft} onChange={e => setDraft(e.target.value)} placeholder="Write a message…" aria-label="Message for the model"
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); } }} />
